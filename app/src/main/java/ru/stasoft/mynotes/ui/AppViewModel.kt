@@ -52,6 +52,8 @@ import ru.stasoft.mynotes.data.spansToJson
 import ru.stasoft.mynotes.data.dateInTitle
 import ru.stasoft.mynotes.data.VarDef
 import ru.stasoft.mynotes.data.computeNumbers
+import ru.stasoft.mynotes.data.TodoMark
+import ru.stasoft.mynotes.data.computeTodo
 import ru.stasoft.mynotes.data.parseVars
 import ru.stasoft.mynotes.data.sortNotes
 import ru.stasoft.mynotes.data.matchVoiceTemplate
@@ -190,6 +192,24 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Отметки «сделано» и счётчики папок-списков (см. TodoLogic.kt). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val todo: StateFlow<Map<Long, TodoMark>> =
+        dbFlow
+            .flatMapLatest { db -> if (db == null) flowOf(emptyList()) else db.notes().todoRows() }
+            .map { withContext(Dispatchers.Default) { computeTodo(it) } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Нажатие на галку записи в папке-списке. У папок-списков галка вычисляется, их не переключаем. */
+    fun toggleDone(note: NoteEntity) {
+        val dao = dao() ?: return
+        viewModelScope.launch {
+            val n = dao.get(note.id) ?: return@launch
+            if (n.isFolder && n.todoList) return@launch
+            dao.update(n.copy(done = !n.done, updatedAt = System.currentTimeMillis()))
+        }
+    }
 
     /** Папка сегодняшнего дня (по дате в названии) и значения её переменных, плюс объемлющая папка (месяц). */
     data class TodayInfo(

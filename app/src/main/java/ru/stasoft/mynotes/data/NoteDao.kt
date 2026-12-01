@@ -49,6 +49,10 @@ interface NoteDao {
     @Query("SELECT id, parentId, isFolder, title, substr(body, 1, 2000) AS head FROM notes")
     suspend fun titleRows(): List<TitleRow>
 
+    /** Лёгкие строки для расчёта отметок «сделано» (см. TodoLogic.kt). */
+    @Query("SELECT id, parentId, isFolder, todoList, done FROM notes")
+    fun todoRows(): Flow<List<TodoRow>>
+
     @Query("SELECT id, parentId, title FROM notes WHERE isFolder = 1")
     fun folderTitles(): Flow<List<FolderTitle>>
 

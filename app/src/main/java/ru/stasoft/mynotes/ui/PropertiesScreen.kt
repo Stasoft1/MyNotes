@@ -100,6 +100,7 @@ fun PropertiesScreen(vm: AppViewModel, note: NoteEntity) {
     var fg by remember(note.id) { mutableStateOf(note.textColorArgb) }
     var checklist by remember(note.id) { mutableStateOf(note.checklist) }
     var readOnly by remember(note.id) { mutableStateOf(note.readOnly) }
+    var todoList by remember(note.id) { mutableStateOf(note.todoList) }
     var tags by remember(note.id) { mutableStateOf(note.keyword) }
     var showIcons by remember { mutableStateOf(false) }
     var iconColor by remember(note.id) { mutableStateOf(note.iconColorArgb) }
@@ -119,11 +120,12 @@ fun PropertiesScreen(vm: AppViewModel, note: NoteEntity) {
         val f = fg
         val cl = checklist
         val ro = readOnly
+        val tl = todoList
         val tg = tags
         val vj = varsToJson(own)
         val icc = iconColor
         vm.closeProps { n ->
-            n.copy(iconKey = ic, colorArgb = b, textColorArgb = f, checklist = cl, readOnly = ro, keyword = tg.trim(), varsJson = vj, iconColorArgb = icc)
+            n.copy(iconKey = ic, colorArgb = b, textColorArgb = f, checklist = cl, readOnly = ro, todoList = tl && n.isFolder, keyword = tg.trim(), varsJson = vj, iconColorArgb = icc)
         }
     }
     BackHandler { close() }
@@ -215,6 +217,10 @@ fun PropertiesScreen(vm: AppViewModel, note: NoteEntity) {
             }
             HorizontalDivider()
             if (note.isFolder) {
+                PropRow("Заметки как список дел", "У записей внутри появляются галки «сделано», папка отмечается сама", onClick = { todoList = !todoList }) {
+                    AppCheckbox(checked = todoList, onCheckedChange = { todoList = it })
+                }
+                HorizontalDivider()
                 VarsSection(
                     inherited = inherited,
                     own = own,

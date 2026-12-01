@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.FilterChip
 import ru.stasoft.mynotes.data.searchSnippet
+import ru.stasoft.mynotes.data.TodoMark
 import ru.stasoft.mynotes.data.searchWords
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -213,6 +214,7 @@ private fun StripButtonBase(icon: ImageVector, description: String, accent: Bool
 fun TreeScreen(vm: AppViewModel) {
     val items by vm.items.collectAsState()
     val numbers by vm.numbers.collectAsState()
+    val todo by vm.todo.collectAsState()
     val today by vm.today.collectAsState()
     val query by vm.query.collectAsState()
     val folderId by vm.folderId.collectAsState()
@@ -700,6 +702,8 @@ fun TreeScreen(vm: AppViewModel) {
                         lifted = dragging,
                         zebra = index % 2 == 1,
                         number = numbers[note.id],
+                        todo = todo[note.id],
+                        onToggleDone = { vm.toggleDone(note) },
                         photos = photoCounts[note.id] ?: 0,
                         selected = if (vm.multi != null) vm.multi?.contains(note.id) == true else vm.selectedId == note.id,
                         onClick = { if (vm.multi != null) vm.toggleMulti(note.id) else if (android.os.SystemClock.uptimeMillis() > suppressUntil) { if (note.isFolder) vm.openFolder(note) else vm.select(note) } },
@@ -820,6 +824,8 @@ private fun NoteRow(
     dragModifier: Modifier = Modifier,
     lifted: Boolean = false,
     number: List<Pair<String, Double>>?,
+    todo: TodoMark? = null,
+    onToggleDone: () -> Unit = {},
     photos: Int = 0,
     zebra: Boolean,
     selected: Boolean,
@@ -847,6 +853,9 @@ private fun NoteRow(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (todo?.box == true) {
+            AppCheckbox(checked = todo.checked, onCheckedChange = if (todo.auto) null else { _ -> onToggleDone() }, enabled = !todo.auto)
+        }
         // Слева всегда папка или заметка, чтобы их было видно сразу; своя иконка — справа, как в MyTreeNotes.
         Text(if (note.isFolder) "📁" else "📄", style = MaterialTheme.typography.titleLarge)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -854,9 +863,17 @@ private fun NoteRow(
                 highlight(resolveTitle(note.displayTitle(), number).ifBlank { "Без названия" }, hl),
                 style = MaterialTheme.typography.titleMedium,
                 color = textColor ?: Color.Unspecified,
+                textDecoration = if (todo?.checked == true) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (todo != null && todo.auto) {
+                Text(
+                    (if (todo.checked) "✓ Сделано · " else "") + "${todo.done}/${todo.total}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (todo.checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (number != null) {
                 Text(
                     formatValues(number),

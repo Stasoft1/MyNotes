@@ -522,6 +522,7 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                 GeoRow(note = note, onEdit = { showGeoDialog = true })
             }
             if (note.id >= 0) PhotoStrip(vm, note.id, note.readOnly)
+            if (note.id >= 0) AttachmentStrip(vm, note.id, note.readOnly)
             if (note.id >= 0 && !note.checklist) NoteLinksRow(vm, body)
             undoReq?.let { u ->
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(start = 16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

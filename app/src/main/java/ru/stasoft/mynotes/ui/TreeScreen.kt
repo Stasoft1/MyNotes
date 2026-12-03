@@ -3,7 +3,9 @@ package ru.stasoft.mynotes.ui
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -215,11 +218,23 @@ fun TreeScreen(vm: AppViewModel) {
     val items by vm.items.collectAsState()
     val numbers by vm.numbers.collectAsState()
     val todo by vm.todo.collectAsState()
+    val hidden by vm.hidden.collectAsState()
     val today by vm.today.collectAsState()
     val query by vm.query.collectAsState()
     val folderId by vm.folderId.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var menuOpen by remember { mutableStateOf(false) }
+    var showExitDialog by remember { mutableStateOf(false) }
+
+    // Используем системную навигацию Android: внутри папок возвращаемся на уровень выше,
+    // в корне просим подтвердить выход.
+    BackHandler {
+        if (folderId != null) {
+            vm.goUp()
+        } else if (!showExitDialog) {
+            showExitDialog = true
+        }
+    }
     var searching by rememberSaveable { mutableStateOf(false) }
     var actionTarget by remember { mutableStateOf<NoteEntity?>(null) }
     var deleteTarget by remember { mutableStateOf<NoteEntity?>(null) }
@@ -279,6 +294,17 @@ fun TreeScreen(vm: AppViewModel) {
     }
     VoiceDialog(vm, onRetry = { startSpeech() })
     PhotoNoteDialog(vm)
+    if (showExitDialog) AlertDialog(
+        onDismissRequest = { showExitDialog = false },
+        title = { Text("Выйти из приложения?") },
+        text = { Text("Вы действительно хотите закрыть MyNotes?") },
+        confirmButton = { TextButton(onClick = {
+            showExitDialog = false
+            vm.lock(force = true)
+            (ctx as? android.app.Activity)?.finish()
+        }) { Text("Да") } },
+        dismissButton = { TextButton(onClick = { showExitDialog = false }) { Text("Нет") } },
+    )
 
     // Новый день: при возвращении в приложение создаём папку сегодняшнего дня, если включено.
     val dayOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
@@ -438,8 +464,7 @@ fun TreeScreen(vm: AppViewModel) {
                             text = { Text("Выход") },
                             onClick = {
                                 menuOpen = false
-                                vm.lock()
-                                (ctx as? android.app.Activity)?.finish()
+                                showExitDialog = true
                             },
                         )
                     }
@@ -703,6 +728,7 @@ fun TreeScreen(vm: AppViewModel) {
                         zebra = index % 2 == 1,
                         number = numbers[note.id],
                         todo = todo[note.id],
+                        shut = note.id in hidden,
                         onToggleDone = { vm.toggleDone(note) },
                         photos = photoCounts[note.id] ?: 0,
                         selected = if (vm.multi != null) vm.multi?.contains(note.id) == true else vm.selectedId == note.id,
@@ -825,6 +851,7 @@ private fun NoteRow(
     lifted: Boolean = false,
     number: List<Pair<String, Double>>?,
     todo: TodoMark? = null,
+    shut: Boolean = false,
     onToggleDone: () -> Unit = {},
     photos: Int = 0,
     zebra: Boolean,
@@ -857,7 +884,7 @@ private fun NoteRow(
             AppCheckbox(checked = todo.checked, onCheckedChange = if (todo.auto) null else { _ -> onToggleDone() }, enabled = !todo.auto)
         }
         // Слева всегда папка или заметка, чтобы их было видно сразу; своя иконка — справа, как в MyTreeNotes.
-        Text(if (note.isFolder) "📁" else "📄", style = MaterialTheme.typography.titleLarge)
+        Text(if (note.locked) "🔒" else if (note.isFolder) "📁" else "📄", style = MaterialTheme.typography.titleLarge)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(
                 highlight(resolveTitle(note.displayTitle(), number).ifBlank { "Без названия" }, hl),
@@ -880,7 +907,7 @@ private fun NoteRow(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else if (status == null && !note.isFolder && note.body.isNotBlank()) {
+            } else if (status == null && !shut && !note.isFolder && note.body.isNotBlank()) {
                 Text(
                     highlight(
                         (if (hl.isNotBlank()) searchSnippet(note.body, hl) else null)
@@ -911,7 +938,7 @@ private fun NoteRow(
                 }
             }
         }
-        if (!note.isFolder && note.body.isNotEmpty()) LinkButtons(note.displayTitle(), note.body)
+        if (!shut && !note.isFolder && note.body.isNotEmpty()) LinkButtons(note.displayTitle(), note.body)
         if (photos > 0) Text("📷$photos", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         NoteIcon(
             effectiveIcon(note),

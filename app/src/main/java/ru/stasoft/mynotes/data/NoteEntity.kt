@@ -83,4 +83,6 @@ data class NoteEntity(
     val todoList: Boolean = false,
     /** Отметка «сделано» (для записей внутри папки-списка). У папки-списка отметка вычисляется. */
     val done: Boolean = false,
+    /** Защита отпечатком или кодом телефона: содержимое (и вложенное) скрыто, пока запись не открыта. См. LockLogic.kt. */
+    val locked: Boolean = false,
 )

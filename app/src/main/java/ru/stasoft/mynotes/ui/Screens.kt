@@ -113,6 +113,37 @@ fun AppRoot(vm: AppViewModel) {
             }
         }
     }
+    AuthGate(vm)
+}
+
+/** Системное окно подтверждения (отпечаток, а если не вышло — код блокировки телефона) для защищённых записей. */
+@Composable
+private fun AuthGate(vm: AppViewModel) {
+    val req = vm.authRequest ?: return
+    val ctx = LocalContext.current
+    val activity = ctx as? FragmentActivity
+    LaunchedEffect(req) {
+        if (activity == null) { vm.authRequest = null; req.onCancel(); return@LaunchedEffect }
+        val cb = object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                vm.authRequest = null
+                req.onOk()
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                vm.authRequest = null
+                req.onCancel()
+            }
+        }
+        val info = androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+            .setTitle(req.title)
+            .setAllowedAuthenticators(
+                androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            )
+            .build()
+        androidx.biometric.BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), cb).authenticate(info)
+    }
 }
 
 // ------------------------------------------------------------------ вход

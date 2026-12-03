@@ -145,6 +145,27 @@ fun SettingsDialog(
                         onClick = { showKit = true },
                         modifier = Modifier.padding(horizontal = 8.dp),
                     ) { Text("Посмотреть стеклянный набор…") }
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    SettingsTitle("Создание папок")
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clickable { vm.setFolderButtonCreatesNested(!vm.folderButtonCreatesNested) }
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Кнопкой 📁 создавать вложенную папку", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Долгое нажатие всегда выполняет обратное действие",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        AppSwitch(
+                            checked = vm.folderButtonCreatesNested,
+                            onCheckedChange = vm::setFolderButtonCreatesNested,
+                        )
+                    }
                         }
                         "security" -> {
                     SettingsTitle("Безопасность")

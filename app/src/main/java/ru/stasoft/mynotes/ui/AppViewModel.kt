@@ -128,6 +128,15 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).edit().putInt("buttons", style).apply()
     }
 
+    /** Обычный тап по кнопке папки создаёт вложенную папку; долгое нажатие выполняет обратное действие. */
+    var folderButtonCreatesNested by mutableStateOf(uiPrefs().getBoolean("folder_button_nested", true))
+        private set
+
+    fun setFolderButtonCreatesNested(enabled: Boolean) {
+        folderButtonCreatesNested = enabled
+        uiPrefs().edit().putBoolean("folder_button_nested", enabled).apply()
+    }
+
     fun setTheme(mode: Int) {
         themeMode = mode
         app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).edit().putInt("theme", mode).apply()
@@ -2044,6 +2053,23 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             )
             justCreated = Created(id, parent, true)
             selectedId = id
+            dao.get(id)?.let {
+                editing = it
+                loadChain(it)
+            }
+        }
+    }
+
+    /** Создаёт пустую папку непосредственно в открытом сейчас разделе, не учитывая выделение. */
+    fun newFolderAtCurrentLevel() {
+        val dao = dao() ?: return
+        val now = System.currentTimeMillis()
+        viewModelScope.launch {
+            val parent = folderId.value
+            val id = dao.insert(
+                NoteEntity(parentId = parent, isFolder = true, sortIndex = dao.maxSort(parent) + 1, createdAt = now, updatedAt = now),
+            )
+            justCreated = Created(id, parent, true)
             dao.get(id)?.let {
                 editing = it
                 loadChain(it)

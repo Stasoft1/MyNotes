@@ -132,7 +132,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     var folderButtonCreatesNested by mutableStateOf(uiPrefs().getBoolean("folder_button_nested", true))
         private set
 
-    fun setFolderButtonCreatesNested(enabled: Boolean) {
+    fun updateFolderButtonCreationMode(enabled: Boolean) {
         folderButtonCreatesNested = enabled
         uiPrefs().edit().putBoolean("folder_button_nested", enabled).apply()
     }

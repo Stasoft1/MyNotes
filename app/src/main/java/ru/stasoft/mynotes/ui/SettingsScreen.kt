@@ -149,7 +149,7 @@ fun SettingsDialog(
                     SettingsTitle("Создание папок")
                     Row(
                         Modifier.fillMaxWidth()
-                            .clickable { vm.setFolderButtonCreatesNested(!vm.folderButtonCreatesNested) }
+                            .clickable { vm.updateFolderButtonCreationMode(!vm.folderButtonCreatesNested) }
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

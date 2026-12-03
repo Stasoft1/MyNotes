@@ -163,7 +163,7 @@ fun SettingsDialog(
                         }
                         AppSwitch(
                             checked = vm.folderButtonCreatesNested,
-                            onCheckedChange = vm::setFolderButtonCreatesNested,
+                            onCheckedChange = vm::updateFolderButtonCreationMode,
                         )
                     }
                         }

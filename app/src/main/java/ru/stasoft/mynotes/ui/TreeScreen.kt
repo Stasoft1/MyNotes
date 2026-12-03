@@ -331,7 +331,22 @@ fun TreeScreen(vm: AppViewModel) {
                     StripButton(Icons.Filled.Add, "Создать заметку (долгое нажатие — быстрые заметки)", onLongClick = { showQuick = true }) { vm.newNote() }
                     QuickMenu(vm, showQuick, { showQuick = false }, onPhoto = { openPhotoNote() }, onConfigure = { showQuick = false; showQuickCfg = true })
                 }
-                StripButton(Icons.Filled.CreateNewFolder, "Создать папку") { vm.newChild() }
+                StripButton(
+                    Icons.Filled.CreateNewFolder,
+                    if (vm.folderButtonCreatesNested) "Создать вложенную папку (долгое нажатие — на текущем уровне)"
+                    else "Создать папку на текущем уровне (долгое нажатие — вложенную)",
+                    onLongClick = {
+                        if (vm.folderButtonCreatesNested) {
+                            vm.newFolderAtCurrentLevel()
+                            vm.message = "Создание папки на текущем уровне"
+                        } else {
+                            vm.newChild()
+                            vm.message = "Создание вложенной папки"
+                        }
+                    },
+                ) {
+                    if (vm.folderButtonCreatesNested) vm.newChild() else vm.newFolderAtCurrentLevel()
+                }
                 StripButton(Icons.Filled.Mic, "Голосовая заметка") { startSpeech() }
                 StripButton(Icons.Filled.Edit, "Редактировать выбранное") { vm.editSelected() }
                 StripButton(if (searching) Icons.Filled.Close else Icons.Filled.Search, "Поиск") {

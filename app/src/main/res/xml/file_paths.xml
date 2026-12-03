@@ -2,4 +2,5 @@
 <paths>
     <cache-path name="cam" path="cam/" />
     <cache-path name="pdf" path="pdf/" />
+    <cache-path name="attachments" path="attachments/" />
 </paths>

@@ -101,6 +101,9 @@ fun PropertiesScreen(vm: AppViewModel, note: NoteEntity) {
     var checklist by remember(note.id) { mutableStateOf(note.checklist) }
     var readOnly by remember(note.id) { mutableStateOf(note.readOnly) }
     var todoList by remember(note.id) { mutableStateOf(note.todoList) }
+    var locked by remember(note.id) { mutableStateOf(note.locked) }
+    var noLockMsg by remember { mutableStateOf(false) }
+    val lockCtx = androidx.compose.ui.platform.LocalContext.current
     var tags by remember(note.id) { mutableStateOf(note.keyword) }
     var showIcons by remember { mutableStateOf(false) }
     var iconColor by remember(note.id) { mutableStateOf(note.iconColorArgb) }
@@ -121,11 +124,12 @@ fun PropertiesScreen(vm: AppViewModel, note: NoteEntity) {
         val cl = checklist
         val ro = readOnly
         val tl = todoList
+        val lk = locked
         val tg = tags
         val vj = varsToJson(own)
         val icc = iconColor
         vm.closeProps { n ->
-            n.copy(iconKey = ic, colorArgb = b, textColorArgb = f, checklist = cl, readOnly = ro, todoList = tl && n.isFolder, keyword = tg.trim(), varsJson = vj, iconColorArgb = icc)
+            n.copy(iconKey = ic, colorArgb = b, textColorArgb = f, checklist = cl, readOnly = ro, todoList = tl && n.isFolder, locked = lk, keyword = tg.trim(), varsJson = vj, iconColorArgb = icc)
         }
     }
     BackHandler { close() }
@@ -244,6 +248,27 @@ fun PropertiesScreen(vm: AppViewModel, note: NoteEntity) {
                 Text("Разделитель — пробел", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             HorizontalDivider()
+            PropRow(
+                "Защитить отпечатком",
+                if (note.isFolder) "Содержимое папки скрыто, пока не подтвердите отпечатком или кодом телефона" else "Текст скрыт, пока не подтвердите отпечатком или кодом телефона",
+                onClick = {
+                    if (locked) vm.confirmOwner("Снять защиту") { locked = false }
+                    else if (androidx.biometric.BiometricManager.from(lockCtx).canAuthenticate(
+                            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                        ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+                    ) vm.confirmOwner("Включить защиту") { locked = true }
+                    else noLockMsg = true
+                },
+            ) {
+                AppCheckbox(checked = locked, onCheckedChange = null)
+            }
+            HorizontalDivider()
+            if (noLockMsg) AlertDialog(
+                onDismissRequest = { noLockMsg = false },
+                title = { Text("Нет блокировки экрана") },
+                text = { Text("Чтобы защитить запись, включите на телефоне отпечаток или код блокировки экрана (Настройки Android → Безопасность).") },
+                confirmButton = { TextButton(onClick = { noLockMsg = false }) { Text("Понятно") } },
+            )
             PropRow("Запретить редактирование", "Запретить редактирование данных в заметке", onClick = { readOnly = !readOnly }) {
                 AppCheckbox(checked = readOnly, onCheckedChange = { readOnly = it })
             }

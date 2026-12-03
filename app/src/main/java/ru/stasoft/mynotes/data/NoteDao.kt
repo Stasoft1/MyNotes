@@ -49,6 +49,10 @@ interface NoteDao {
     @Query("SELECT id, parentId, isFolder, title, substr(body, 1, 2000) AS head FROM notes")
     suspend fun titleRows(): List<TitleRow>
 
+    /** Строки для расчёта скрытых (защищённых) записей, см. LockLogic.kt. */
+    @Query("SELECT id, parentId, locked FROM notes")
+    fun lockRows(): Flow<List<LockRow>>
+
     /** Лёгкие строки для расчёта отметок «сделано» (см. TodoLogic.kt). */
     @Query("SELECT id, parentId, isFolder, todoList, done FROM notes")
     fun todoRows(): Flow<List<TodoRow>>
@@ -87,6 +91,24 @@ interface NoteDao {
     /** Фото удалённых записей (в том числе вместе с папкой). */
     @Query("DELETE FROM photos WHERE noteId NOT IN (SELECT id FROM notes)")
     suspend fun deleteOrphanPhotos()
+
+    @Query("SELECT * FROM attachments WHERE noteId = :noteId ORDER BY id")
+    fun attachmentsFor(noteId: Long): Flow<List<AttachmentEntity>>
+
+    @Query("SELECT noteId, COUNT(*) AS n FROM attachments GROUP BY noteId")
+    fun attachmentCounts(): Flow<List<PhotoCount>>
+
+    @Insert
+    suspend fun insertAttachment(a: AttachmentEntity): Long
+
+    @Query("DELETE FROM attachments WHERE id = :id")
+    suspend fun deleteAttachment(id: Long)
+
+    @Query("SELECT storageName FROM attachments")
+    suspend fun attachmentFiles(): List<String>
+
+    @Query("DELETE FROM attachments WHERE noteId NOT IN (SELECT id FROM notes)")
+    suspend fun deleteOrphanAttachments()
 
     @Query("SELECT * FROM cars ORDER BY sortIndex, id")
     fun cars(): Flow<List<CarEntity>>

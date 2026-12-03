@@ -93,6 +93,12 @@ object BackupManager {
             f.inputStream().use { it.copyTo(zip) }
             zip.closeEntry()
         }
+        // Произвольные вложения: зашифрованные файлы копируются без расшифровки.
+        ru.stasoft.mynotes.data.AttachmentStore.dir(ctx).listFiles()?.forEach { f ->
+            zip.putNextEntry(ZipEntry("attachments/" + f.name))
+            f.inputStream().use { it.copyTo(zip) }
+            zip.closeEntry()
+        }
         zip.finish()
     }
 
@@ -197,9 +203,12 @@ object BackupManager {
                 while (true) {
                     val e = zin.nextEntry ?: break
                     val target = File(tmpDir, e.name.substringAfterLast('/'))
-                    if (e.name.startsWith("photos/") && !e.isDirectory) {
-                        File(tmpDir, "photos").mkdirs()
-                        FileOutputStream(File(tmpDir, "photos/" + e.name.substringAfterLast('/'))).use { zin.copyTo(it) }
+                    if ((e.name.startsWith("photos/") || e.name.startsWith("attachments/")) && !e.isDirectory) {
+                        val folder = e.name.substringBefore('/')
+                        val safeName = e.name.substringAfterLast('/')
+                        if (safeName.isBlank() || safeName == "." || safeName == "..") continue
+                        File(tmpDir, folder).mkdirs()
+                        FileOutputStream(File(tmpDir, folder + "/" + safeName)).use { zin.copyTo(it) }
                         continue
                     }
                     when (e.name) {
@@ -223,6 +232,8 @@ object BackupManager {
             if (wal.exists()) wal.copyTo(File(dbFile.path + "-wal"), overwrite = true)
             PhotoStore.dir(ctx).listFiles()?.forEach { it.delete() }
             File(tmpDir, "photos").listFiles()?.forEach { it.copyTo(File(PhotoStore.dir(ctx), it.name), overwrite = true) }
+            ru.stasoft.mynotes.data.AttachmentStore.dir(ctx).listFiles()?.forEach { it.delete() }
+            File(tmpDir, "attachments").listFiles()?.forEach { it.copyTo(File(ru.stasoft.mynotes.data.AttachmentStore.dir(ctx), it.name), overwrite = true) }
             val p = ctx.getSharedPreferences("vault", Context.MODE_PRIVATE)
             val ed = p.edit().clear()
             val arr = vault!!

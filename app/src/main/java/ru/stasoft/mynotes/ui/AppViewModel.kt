@@ -2,6 +2,12 @@ package ru.stasoft.mynotes.ui
 
 import android.app.Application
 import android.net.Uri
+import android.content.Intent
+import android.content.ClipData
+import android.content.ActivityNotFoundException
+import androidx.core.content.FileProvider
+import java.io.File
+import java.util.UUID
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
@@ -53,6 +59,9 @@ import ru.stasoft.mynotes.data.dateInTitle
 import ru.stasoft.mynotes.data.VarDef
 import ru.stasoft.mynotes.data.computeNumbers
 import ru.stasoft.mynotes.data.TodoMark
+import ru.stasoft.mynotes.data.LockRow
+import ru.stasoft.mynotes.data.hiddenIds
+import ru.stasoft.mynotes.data.lockedChain
 import ru.stasoft.mynotes.data.computeTodo
 import ru.stasoft.mynotes.data.parseVars
 import ru.stasoft.mynotes.data.sortNotes
@@ -152,9 +161,23 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     val searchType = MutableStateFlow(0)
     val searchAge = MutableStateFlow(0)
 
+    /** Защищённые записи, подтверждённые в этом сеансе. */
+    private val unlockedIds = MutableStateFlow<Set<Long>>(emptySet())
+
+    private val lockRows: StateFlow<List<LockRow>> =
+        dbFlow
+            .flatMapLatest { db -> if (db == null) flowOf(emptyList()) else db.notes().lockRows() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Записи, содержимое которых сейчас скрыто. */
+    val hidden: StateFlow<Set<Long>> =
+        combine(lockRows, unlockedIds) { rows, un -> hiddenIds(rows, un) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val items: StateFlow<List<NoteEntity>> =
-        combine(dbFlow, folderId, query, sortMode, foldersFirst, searchType, searchAge) { a -> a.toList() }
+        combine(dbFlow, folderId, query, sortMode, foldersFirst, searchType, searchAge, hidden) { a -> a.toList() }
             .flatMapLatest { args ->
                 val db = args[0] as AppDatabase?
                 val fid = args[1] as Long?
@@ -163,10 +186,11 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 val ff = args[4] as Boolean
                 val type = args[5] as Int
                 val age = args[6] as Int
+                @Suppress("UNCHECKED_CAST") val hid = args[7] as Set<Long>
                 when {
                     db == null -> flowOf(emptyList())
                     q.isBlank() -> db.notes().children(fid).map { sortNotes(it, mode, ff) }
-                    else -> db.notes().allNotes().map { all -> searchNotes(all, q, type, age) }
+                    else -> db.notes().allNotes().map { all -> searchNotes(all.filterNot { it.id in hid }, q, type, age) }
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -177,9 +201,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         dbFlow
             .flatMapLatest { db ->
                 if (db == null) flowOf(emptyMap())
-                else combine(db.notes().changeStamp(), db.notes().cars()) { _, cs -> cs }.map { cs ->
+                else combine(db.notes().changeStamp(), db.notes().cars(), hidden) { _, cs, hid -> cs to hid }.map { (cs, hid) ->
                     try {
-                        val rows = db.notes().numRows()
+                        val rows = db.notes().numRows().filter { it.id !in hid }
                         // Прирост пробега считается по каждой машине отдельно; без «Авто:» — машина по умолчанию.
                         val own = if (Modules.on("auto")) (cs.firstOrNull { it.isDefault } ?: cs.firstOrNull()) else null
                         val dc = own?.name
@@ -339,7 +363,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             }
             prefs.edit().putBoolean("snippets_seeded", true).apply()
         }
-        // Разовые шаблоны редакции : добавляются один раз, существующие не трогаем.
+        // Разовые шаблоны редакции (в personal — рабочие шаблоны автора): добавляются один раз, существующие не трогаем.
         for ((key, label, text) in ru.stasoft.mynotes.data.EXTRA_TEMPLATES) {
             if (prefs.getBoolean(key, false)) continue
             dao.insertSnippet(SnippetEntity(folderId = null, label = label, text = text, sortIndex = dao.maxSnippetSort() + 1))
@@ -572,11 +596,14 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 d
             }
             ru.stasoft.mynotes.data.PhotoStore.setKey(key)
+            ru.stasoft.mynotes.data.AttachmentStore.setKey(key)
             dbFlow.value = db
             withContext(Dispatchers.IO) {
                 try {
                     db.notes().deleteOrphanPhotos()
                     ru.stasoft.mynotes.data.PhotoStore.sweep(app, db.notes().photoFiles().toSet())
+                    db.notes().deleteOrphanAttachments()
+                    ru.stasoft.mynotes.data.AttachmentStore.sweep(app, db.notes().attachmentFiles().toSet())
                 } catch (_: Exception) {
                 }
             }
@@ -721,6 +748,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         resumeEditingId = props?.id ?: editing?.id ?: resumeEditingId
         dbFlow.value = null
         ru.stasoft.mynotes.data.PhotoStore.setKey(null)
+        ru.stasoft.mynotes.data.AttachmentStore.setKey(null)
         unlocked = false
         // Папка, выбор и поиск остаются, а тексты записей из памяти убираем: после входа они загрузятся заново.
         editing = null
@@ -737,13 +765,49 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         backgroundedAt = System.currentTimeMillis()
     }
 
+    // ---------- защищённые записи ----------
+
+    /** Запрос подтверждения (отпечаток или код телефона); показывает AuthGate в Screens.kt. */
+    class AuthRequest(val title: String, val onOk: () -> Unit, val onCancel: () -> Unit = {})
+
+    var authRequest by mutableStateOf<AuthRequest?>(null)
+
+    /** Выполняет [then] сразу или после подтверждения, если [note] скрыта. */
+    fun requireUnlock(note: NoteEntity, then: () -> Unit) {
+        if (note.id !in hidden.value) { then(); return }
+        val chain = lockedChain(lockRows.value, note.id)
+        val name = note.displayTitle().ifBlank { "Без названия" }
+        authRequest = AuthRequest(
+            title = "Открыть «$name»",
+            onOk = { unlockedIds.value = unlockedIds.value + chain; then() },
+        )
+    }
+
+    /** Подтверждение без открытия записи (например, чтобы снять защиту). */
+    fun confirmOwner(title: String, then: () -> Unit) {
+        authRequest = AuthRequest(title, onOk = then)
+    }
+
+    /** Закрывает подтверждённые записи и выводит из них, если ушли надолго. */
+    private fun relockIfAway() {
+        if (unlockedIds.value.isEmpty()) return
+        unlockedIds.value = emptySet()
+        val h = hiddenIds(lockRows.value, emptySet())
+        if (editing?.id?.let { it in h } == true) closeEditor()
+        if (props?.id?.let { it in h } == true) props = null
+        if (folderId.value?.let { it in h } == true) goToPathIndex(-1)
+    }
+
     fun onForeground() {
         if (unlocked && System.currentTimeMillis() - backgroundedAt > AUTO_LOCK_MS) lock()
+        if (System.currentTimeMillis() - backgroundedAt > AUTO_LOCK_MS) relockIfAway()
     }
 
     // ---------- навигация ----------
 
-    fun openFolder(note: NoteEntity) {
+    fun openFolder(note: NoteEntity) = requireUnlock(note) { doOpenFolder(note) }
+
+    private fun doOpenFolder(note: NoteEntity) {
         selectedId = null
         query.value = ""
         folderId.value = note.id
@@ -845,12 +909,13 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                     }
                     if (pos < n.body.length) n.body.substring(pos).trim('\n').takeIf { it.isNotBlank() }?.let { blocks.add(ru.stasoft.mynotes.ui.PdfBlock(it, 0)) }
                 }
-                suspend fun walk(parent: Long?, level: Int) {
+                suspend fun walk(parent: Long?, level: Int, respectHidden: Boolean) {
                     for (n in dao.childrenOnce(parent)) {
+                        if (respectHidden && n.id in hidden.value) continue
                         if (n.isFolder) {
                             blocks.add(ru.stasoft.mynotes.ui.PdfBlock(titleOf(n), if (level == 1) 1 else 2))
                             nums[n.id]?.takeIf { it.isNotEmpty() }?.let { blocks.add(ru.stasoft.mynotes.ui.PdfBlock(formatValues(it), 0)) }
-                            if (level < 12) walk(n.id, level + 1)
+                            if (level < 12) walk(n.id, level + 1, respectHidden)
                         } else {
                             blocks.add(ru.stasoft.mynotes.ui.PdfBlock(titleOf(n), 2))
                             addBody(n)
@@ -861,13 +926,15 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
                 val name: String
                 if (root == null) {
                     name = "Заметки"
-                    walk(folderId.value, 1)
+                    walk(folderId.value, 1, true)
                 } else if (root.isFolder) {
+                    if (root.id in hidden.value) { message = "Сначала откройте защищённую папку"; return@launch }
                     name = titleOf(root)
                     blocks.add(ru.stasoft.mynotes.ui.PdfBlock(name, 1))
                     nums[root.id]?.takeIf { it.isNotEmpty() }?.let { blocks.add(ru.stasoft.mynotes.ui.PdfBlock(formatValues(it), 0)) }
-                    walk(root.id, 2)
+                    walk(root.id, 2, false)
                 } else {
+                    if (root.id in hidden.value) { message = "Сначала откройте защищённую запись"; return@launch }
                     name = titleOf(root)
                     blocks.add(ru.stasoft.mynotes.ui.PdfBlock(name, 1))
                     addBody(root)
@@ -1161,7 +1228,7 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
 
     suspend fun allNotesOnce(): List<NoteEntity> {
         val dao = dao() ?: return emptyList()
-        return withContext(Dispatchers.Default) { dao.allNotes().first() }
+        return withContext(Dispatchers.Default) { dao.allNotes().first().filterNot { it.id in hidden.value } }
     }
 
     /** Новая заметка в корневой папке [folder] (папка создаётся, если её нет). */
@@ -1364,6 +1431,87 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             dao.deletePhoto(p.id)
             withContext(Dispatchers.IO) { ru.stasoft.mynotes.data.PhotoStore.delete(app, p.file) }
+        }
+    }
+
+    // ---------- произвольные вложения ----------
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun attachmentsOf(noteId: Long): Flow<List<ru.stasoft.mynotes.data.AttachmentEntity>> =
+        dbFlow.flatMapLatest { db -> if (db == null) flowOf(emptyList()) else db.notes().attachmentsFor(noteId) }
+
+    fun addAttachment(noteId: Long, uri: Uri) {
+        val dao = dao() ?: return
+        viewModelScope.launch {
+            var stored: String? = null
+            try {
+                val meta = withContext(Dispatchers.IO) { ru.stasoft.mynotes.data.AttachmentStore.metadata(app, uri) }
+                stored = ru.stasoft.mynotes.data.AttachmentStore.newName()
+                val size = withContext(Dispatchers.IO) { ru.stasoft.mynotes.data.AttachmentStore.save(app, uri, stored!!) }
+                dao.insertAttachment(ru.stasoft.mynotes.data.AttachmentEntity(
+                    noteId = noteId, fileName = meta.first, storageName = stored!!,
+                    mimeType = meta.second, size = size, createdAt = System.currentTimeMillis(),
+                ))
+                message = "Файл прикреплён"
+            } catch (e: Exception) {
+                stored?.let { withContext(Dispatchers.IO) { ru.stasoft.mynotes.data.AttachmentStore.delete(app, it) } }
+                message = "Не удалось прикрепить файл: ${e.message}"
+            }
+        }
+    }
+
+    fun openAttachment(item: ru.stasoft.mynotes.data.AttachmentEntity) {
+        viewModelScope.launch {
+            try {
+                val opened = withContext(Dispatchers.IO) {
+                    val safeName = item.fileName.substringAfterLast('/').substringAfterLast('\\')
+                    val ext = safeName.substringAfterLast('.', "").takeIf { it.isNotBlank() }?.let { ".$it" } ?: ".bin"
+                    val dir = File(app.cacheDir, "attachments").also { it.mkdirs() }
+                    // Удаляем старые временные копии; оригиналы в зашифрованном хранилище не затрагиваются.
+                    dir.listFiles()?.forEach { it.delete() }
+                    val file = File(dir, UUID.randomUUID().toString() + ext)
+                    file.outputStream().buffered().use { out ->
+                        ru.stasoft.mynotes.data.AttachmentStore.writeDecrypted(app, item.storageName, out)
+                    }
+                    val uri = FileProvider.getUriForFile(app, "${app.packageName}.files", file)
+                    uri to (item.mimeType.takeIf { it.isNotBlank() } ?: "*/*")
+                }
+                val view = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(opened.first, opened.second)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    clipData = ClipData.newUri(app.contentResolver, item.fileName, opened.first)
+                }
+                // Не оборачиваем ACTION_VIEW в createChooser: системный Resolver
+                // сможет предложить «Один раз» и «Всегда», если это поддерживает Android.
+                view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                app.startActivity(view)
+            } catch (e: ActivityNotFoundException) {
+                message = "На телефоне нет приложения для открытия этого файла"
+            } catch (e: Exception) {
+                message = "Не удалось открыть файл: ${e.message}"
+            }
+        }
+    }
+
+    fun saveAttachment(item: ru.stasoft.mynotes.data.AttachmentEntity, uri: Uri) {
+        val dao = dao() ?: return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    app.contentResolver.openOutputStream(uri, "w")?.use {
+                        ru.stasoft.mynotes.data.AttachmentStore.writeDecrypted(app, item.storageName, it)
+                    } ?: throw IllegalStateException("Не удалось создать файл")
+                }
+                message = "Файл сохранён"
+            } catch (e: Exception) { message = "Не удалось сохранить файл: ${e.message}" }
+        }
+    }
+
+    fun removeAttachment(item: ru.stasoft.mynotes.data.AttachmentEntity) {
+        val dao = dao() ?: return
+        viewModelScope.launch {
+            dao.deleteAttachment(item.id)
+            withContext(Dispatchers.IO) { ru.stasoft.mynotes.data.AttachmentStore.delete(app, item.storageName) }
         }
     }
 
@@ -2013,7 +2161,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun openProps(note: NoteEntity) {
+    fun openProps(note: NoteEntity) = requireUnlock(note) { doOpenProps(note) }
+
+    private fun doOpenProps(note: NoteEntity) {
         val dao = dao() ?: return
         viewModelScope.launch { props = dao.get(note.id) ?: note }
     }
@@ -2072,7 +2222,9 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun editNote(note: NoteEntity) {
+    fun editNote(note: NoteEntity) = requireUnlock(note) { doEditNote(note) }
+
+    private fun doEditNote(note: NoteEntity) {
         justCreated = null
         selectedId = note.id
         editing = note

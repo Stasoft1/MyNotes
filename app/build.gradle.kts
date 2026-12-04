@@ -20,13 +20,13 @@ android {
     }
 
     // Постоянный ключ подписи, чтобы каждое новое APK обновляло установленное приложение, а не требовало удаления.
-    // Ключ открытый: он нужен только для того, чтобы новые версии устанавливались поверх старых. Для своей сборки замените его.
+    // Используется исходный ключ подписи, общий с Private, чтобы обновления устанавливались поверх прежних версий.
     signingConfigs {
         create("sideload") {
             storeFile = file("mynotes-public.jks")
-            storePassword = "mynotes-public"
+            storePassword = "mynotes-sideload"
             keyAlias = "mynotes"
-            keyPassword = "mynotes-public"
+            keyPassword = "mynotes-sideload"
         }
     }
 

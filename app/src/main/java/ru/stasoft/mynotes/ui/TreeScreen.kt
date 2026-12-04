@@ -271,6 +271,7 @@ fun TreeScreen(vm: AppViewModel) {
     var showSettings by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val longPressHaptic = LocalHapticFeedback.current
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importMtnt(uri)
@@ -328,7 +329,10 @@ fun TreeScreen(vm: AppViewModel) {
             if (vm.multi != null) MultiStrip(vm, items) else TopStrip {
                 if (folderId != null) StripButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад") { vm.goUp() }
                 Box {
-                    StripButton(Icons.Filled.Add, "Создать заметку (долгое нажатие — быстрые заметки)", onLongClick = { showQuick = true }) { vm.newNote() }
+                    StripButton(Icons.Filled.Add, "Создать заметку (долгое нажатие — быстрые заметки)", onLongClick = {
+                        if (vm.longPressVibrationEnabled) longPressHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        showQuick = true
+                    }) { vm.newNote() }
                     QuickMenu(vm, showQuick, { showQuick = false }, onPhoto = { openPhotoNote() }, onConfigure = { showQuick = false; showQuickCfg = true })
                 }
                 StripButton(
@@ -336,6 +340,7 @@ fun TreeScreen(vm: AppViewModel) {
                     if (vm.folderButtonCreatesNested) "Создать вложенную папку (долгое нажатие — на текущем уровне)"
                     else "Создать папку на текущем уровне (долгое нажатие — вложенную)",
                     onLongClick = {
+                        if (vm.longPressVibrationEnabled) longPressHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (vm.folderButtonCreatesNested) {
                             vm.newFolderAtCurrentLevel()
                             vm.message = "Создание папки на текущем уровне"

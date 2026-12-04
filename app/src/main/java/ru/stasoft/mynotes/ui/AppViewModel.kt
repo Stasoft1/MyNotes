@@ -137,6 +137,14 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         uiPrefs().edit().putBoolean("folder_button_nested", enabled).apply()
     }
 
+    var longPressVibrationEnabled by mutableStateOf(uiPrefs().getBoolean("long_press_vibration", true))
+        private set
+
+    fun updateLongPressVibration(enabled: Boolean) {
+        longPressVibrationEnabled = enabled
+        uiPrefs().edit().putBoolean("long_press_vibration", enabled).apply()
+    }
+
     fun setTheme(mode: Int) {
         themeMode = mode
         app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).edit().putInt("theme", mode).apply()

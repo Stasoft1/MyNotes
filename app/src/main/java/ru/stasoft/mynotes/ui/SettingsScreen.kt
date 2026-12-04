@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.filled.Add
@@ -88,7 +91,7 @@ fun SettingsDialog(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 val pageTitles = mapOf(
-                    "look" to "Внешний вид", "icon" to "Значок приложения", "security" to "Безопасность", "data" to "Данные и копии", "lists" to "Подсказки значений",
+                    "look" to "Внешний вид", "advanced" to "Расширенные настройки", "icon" to "Значок приложения", "security" to "Безопасность", "data" to "Данные и копии", "lists" to "Подсказки значений",
                     "modules" to "Модули", "mods" to "Настройки модулей", "wallpaper" to "Обои", "budget" to "Бюджет", "health" to "Показатели", "util" to "Коммунальные услуги", "auto" to "Авто", "day" to "Папка дня", "giga" to "Голосовой ввод", "route" to "Маршрут", "help" to "Справка", "about" to "О программе",
                 )
                 Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -102,6 +105,7 @@ fun SettingsDialog(
                     when (page) {
                         null -> {
                             SettingsAction(Icons.Filled.Palette, "Внешний вид", "Тема, кнопки, значок, обои") { page = "look" }
+                            SettingsAction(Icons.Filled.Settings, "Расширенные настройки", "Дополнительные параметры работы") { page = "advanced" }
                             SettingsAction(Icons.Filled.Fingerprint, "Безопасность", "Пароль и вход по отпечатку") { page = "security" }
                             SettingsAction(Icons.Filled.Backup, "Данные и копии", "Резервные копии, импорт, проверка показаний") { page = "data" }
                             SettingsAction(Icons.Filled.Add, "Быстрые заметки", "Долгое нажатие на «+»: заготовки «папка + шаблон»") { showQuick = true }
@@ -126,38 +130,6 @@ fun SettingsDialog(
                     SettingsAction(Icons.Filled.Apps, "Значок приложения", "Шесть вариантов значка") { page = "icon" }
                     SettingsAction(Icons.Filled.Wallpaper, "Обои", if (vm.wallpaper in 1..WALLPAPERS.size) WALLPAPERS[vm.wallpaper - 1].title + " · " + vm.wallpaperAlpha + "%" else "Без обоев") { page = "wallpaper" }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    SettingsTitle("Создание папок")
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .clickable { vm.updateFolderButtonCreationMode(!vm.folderButtonCreatesNested) }
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-    Text("Кнопкой", style = MaterialTheme.typography.titleMedium)
-    Surface(
-        modifier = Modifier.padding(horizontal = 8.dp).size(38.dp),
-        shape = RoundedCornerShape(11.dp),
-        color = Color(0xFF273448),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.CreateNewFolder, contentDescription = "Кнопка создания папки", tint = Color(0xFFFF9A45), modifier = Modifier.size(24.dp))
-        }
-    }
-    Text("создавать вложенную папку", style = MaterialTheme.typography.titleMedium)
-}
-                            Text(
-                                "Долгое нажатие всегда выполняет обратное действие",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        AppSwitch(
-                            checked = vm.folderButtonCreatesNested,
-                            onCheckedChange = vm::updateFolderButtonCreationMode,
-                        )
-                    }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     SettingsTitle("Тема")
                     listOf(0 to "Как в системе", 1 to "Светлая", 2 to "Тёмная").forEach { (mode, label) ->
@@ -184,6 +156,39 @@ fun SettingsDialog(
                         modifier = Modifier.padding(horizontal = 8.dp),
                     ) { Text("Посмотреть стеклянный набор…") }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        }
+                        "advanced" -> {
+                    SettingsTitle("Создание папок")
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CompositionLocalProvider(LocalButtonStyle provides vm.buttonStyle) {
+                                    StripButton(Icons.Filled.CreateNewFolder, "Создать папку", onClick = {})
+                                }
+                                Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                                    Text("Кнопкой создавать вложенную папку", style = MaterialTheme.typography.titleMedium)
+                                    Text("Долгое нажатие выполняет обратное действие", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                AppSwitch(checked = vm.folderButtonCreatesNested, onCheckedChange = vm::updateFolderButtonCreationMode)
+                            }
+                        }
+                    }
+                    SettingsTitle("Тактильный отклик")
+                    Row(
+                        Modifier.fillMaxWidth().clickable { vm.updateLongPressVibration(!vm.longPressVibrationEnabled) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.Vibration, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                            Text("Вибрация при долгом нажатии", style = MaterialTheme.typography.titleMedium)
+                            Text("Короткий отклик на кнопках «+» и создания папки", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        AppSwitch(checked = vm.longPressVibrationEnabled, onCheckedChange = vm::updateLongPressVibration)
+                    }
                         }
                         "security" -> {
                     SettingsTitle("Безопасность")

@@ -130,7 +130,6 @@ fun SettingsDialog(
                     SettingsAction(Icons.Filled.Apps, "Значок приложения", "Шесть вариантов значка") { page = "icon" }
                     SettingsAction(Icons.Filled.Wallpaper, "Обои", if (vm.wallpaper in 1..WALLPAPERS.size) WALLPAPERS[vm.wallpaper - 1].title + " · " + vm.wallpaperAlpha + "%" else "Без обоев") { page = "wallpaper" }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     SettingsTitle("Тема")
                     listOf(0 to "Как в системе", 1 to "Светлая", 2 to "Тёмная").forEach { (mode, label) ->
                         Row(

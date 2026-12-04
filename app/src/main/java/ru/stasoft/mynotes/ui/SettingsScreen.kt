@@ -121,6 +121,27 @@ fun SettingsDialog(
                     SettingsAction(Icons.Filled.Apps, "Значок приложения", "Шесть вариантов значка") { page = "icon" }
                     SettingsAction(Icons.Filled.Wallpaper, "Обои", if (vm.wallpaper in 1..WALLPAPERS.size) WALLPAPERS[vm.wallpaper - 1].title + " · " + vm.wallpaperAlpha + "%" else "Без обоев") { page = "wallpaper" }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    SettingsTitle("Создание папок")
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clickable { vm.updateFolderButtonCreationMode(!vm.folderButtonCreatesNested) }
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Кнопкой 📁 создавать вложенную папку", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Долгое нажатие всегда выполняет обратное действие",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        AppSwitch(
+                            checked = vm.folderButtonCreatesNested,
+                            onCheckedChange = vm::updateFolderButtonCreationMode,
+                        )
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     SettingsTitle("Тема")
                     listOf(0 to "Как в системе", 1 to "Светлая", 2 to "Тёмная").forEach { (mode, label) ->
                         Row(
@@ -146,26 +167,6 @@ fun SettingsDialog(
                         modifier = Modifier.padding(horizontal = 8.dp),
                     ) { Text("Посмотреть стеклянный набор…") }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    SettingsTitle("Создание папок")
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .clickable { vm.updateFolderButtonCreationMode(!vm.folderButtonCreatesNested) }
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Кнопкой 📁 создавать вложенную папку", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "Долгое нажатие всегда выполняет обратное действие",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        AppSwitch(
-                            checked = vm.folderButtonCreatesNested,
-                            onCheckedChange = vm::updateFolderButtonCreationMode,
-                        )
-                    }
                         }
                         "security" -> {
                     SettingsTitle("Безопасность")

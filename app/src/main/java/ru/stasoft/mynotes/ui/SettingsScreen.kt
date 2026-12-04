@@ -1,6 +1,7 @@
 package ru.stasoft.mynotes.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,9 +43,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
@@ -129,7 +134,19 @@ fun SettingsDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("Кнопкой 📁 создавать вложенную папку", style = MaterialTheme.typography.titleMedium)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+    Text("Кнопкой", style = MaterialTheme.typography.titleMedium)
+    Surface(
+        modifier = Modifier.padding(horizontal = 8.dp).size(38.dp),
+        shape = RoundedCornerShape(11.dp),
+        color = Color(0xFF273448),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.CreateNewFolder, contentDescription = "Кнопка создания папки", tint = Color(0xFFFF9A45), modifier = Modifier.size(24.dp))
+        }
+    }
+    Text("создавать вложенную папку", style = MaterialTheme.typography.titleMedium)
+}
                             Text(
                                 "Долгое нажатие всегда выполняет обратное действие",
                                 style = MaterialTheme.typography.bodySmall,

@@ -101,6 +101,9 @@ interface NoteDao {
     @Insert
     suspend fun insertAttachment(a: AttachmentEntity): Long
 
+    @Update
+    suspend fun updateAttachment(a: AttachmentEntity)
+
     @Query("DELETE FROM attachments WHERE id = :id")
     suspend fun deleteAttachment(id: Long)
 

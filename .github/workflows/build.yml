@@ -4,9 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -23,16 +26,32 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
-      - name: Build APK
-        run: gradle :app:assemblePublicRelease --stacktrace
+      - name: Run unit tests and build Public APK
+        run: gradle :app:testPublicDebugUnitTest :app:assemblePublicRelease --stacktrace
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload Public APK
+        id: upload_apk
+        uses: actions/upload-artifact@v4
         with:
-          name: MyNotes-apk
+          name: MyNotes-public-apk
           path: app/build/outputs/apk/public/release/*.apk
           if-no-files-found: error
+          retention-days: 3
+
+      - name: Delete older Actions artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_ARTIFACT_ID: ${{ steps.upload_apk.outputs.artifact-id }}
+        run: |
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" --jq '.artifacts[].id' |
+          while read -r artifact_id; do
+            if [ "$artifact_id" != "$KEEP_ARTIFACT_ID" ]; then
+              gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id"
+            fi
+          done
 
       - name: Publish APK to the "latest" release
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

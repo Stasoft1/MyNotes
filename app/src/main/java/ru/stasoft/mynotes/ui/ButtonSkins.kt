@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
@@ -142,7 +143,7 @@ fun SkinPreview(style: Int, modifier: Modifier = Modifier) {
         listOf(false, true).forEach { dark ->
             MaterialTheme(colorScheme = if (dark) darkColorScheme(surface = c(0xFF14161C)) else lightColorScheme(surface = c(0xFFF7F7FB))) {
                 val panel = when {
-                    style == 0 -> c(0xFF1B2330)
+                    style == 0 -> if (dark) c(0xFF1B2330) else c(0xFFF1F3F8)
                     style == 3 -> neuBase(dark)
                     dark -> c(0xFF1D1F27)
                     else -> c(0xFFF1F2F8)
@@ -159,7 +160,7 @@ fun SkinPreview(style: Int, modifier: Modifier = Modifier) {
                             StripButton(Icons.Filled.Add, "Добавить", onClick = {})
                             StripButton(Icons.Filled.Search, "Поиск", onClick = {})
                             StripButton(Icons.Filled.Mic, "Голос", accent = true, onClick = {})
-                            StripButton(Icons.Filled.Edit, "Правка", onClick = {})
+                            StripButton(Icons.Filled.AttachFile, "Файл", onClick = {})
                             StripButton(Icons.Filled.Settings, "Настройки", onClick = {})
                         }
                     }

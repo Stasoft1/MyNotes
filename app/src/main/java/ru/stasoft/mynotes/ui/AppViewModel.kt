@@ -1524,6 +1524,16 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun renameAttachment(item: ru.stasoft.mynotes.data.AttachmentEntity, newName: String) {
+        val name = newName.trim()
+        if (name.isBlank() || name == item.fileName) return
+        val dao = dao() ?: return
+        viewModelScope.launch {
+            dao.updateAttachment(item.copy(fileName = name))
+            message = "Имя файла изменено"
+        }
+    }
+
     fun removeAttachment(item: ru.stasoft.mynotes.data.AttachmentEntity) {
         val dao = dao() ?: return
         viewModelScope.launch {

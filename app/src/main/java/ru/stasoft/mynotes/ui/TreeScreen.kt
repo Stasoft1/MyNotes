@@ -123,11 +123,6 @@ fun TopStrip(content: @Composable RowScope.() -> Unit) {
     val style = LocalButtonStyle.current
     val glass = style != 0
     val dark = androidx.compose.material3.MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val view = androidx.compose.ui.platform.LocalView.current
-    androidx.compose.runtime.SideEffect {
-        val w = (view.context as? android.app.Activity)?.window
-        if (w != null) androidx.core.view.WindowCompat.getInsetsController(w, view).isAppearanceLightStatusBars = glass && !dark
-    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -135,7 +130,8 @@ fun TopStrip(content: @Composable RowScope.() -> Unit) {
                 when {
                     style == 3 -> neuBase(dark)
                     glass -> androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow
-                    else -> BarColor
+                    dark -> BarColor
+                    else -> Color(0xFFF1F3F8)
                 },
             )
             .statusBarsPadding()
@@ -190,9 +186,19 @@ private fun StripButtonBase(icon: ImageVector, description: String, accent: Bool
         }
         return
     }
+    val dark = androidx.compose.material3.MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
-    val top = if (accent) Color(0xFFFFA85C) else Color(0xFF42536E)
-    val bottom = if (accent) Color(0xFFE5701A) else Color(0xFF273448)
+    val top = when {
+        accent -> Color(0xFFFFA85C)
+        dark -> Color(0xFF42536E)
+        else -> Color(0xFFFFFFFF)
+    }
+    val bottom = when {
+        accent -> Color(0xFFE5701A)
+        dark -> Color(0xFF273448)
+        else -> Color(0xFFDCE3EF)
+    }
+    val foreground = if (dark || accent) Color.White else Color(0xFF263448)
     Box(
         Modifier
             .padding(horizontal = 3.dp, vertical = 7.dp)
@@ -208,7 +214,7 @@ private fun StripButtonBase(icon: ImageVector, description: String, accent: Bool
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = description, tint = Color.White, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = description, tint = foreground, modifier = Modifier.size(24.dp))
     }
 }
 

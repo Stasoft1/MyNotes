@@ -622,7 +622,7 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                     )
                 }
             }
-            if (!note.checklist) Column(
+            Column(
                 Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceContainer),

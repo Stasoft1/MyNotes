@@ -154,7 +154,6 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
         val serialized = checklist.serialized
         LaunchedEffect(serialized) {
             if (serialized != bodyField.text) bodyField = TextFieldValue(serialized)
-            if (spans.isNotEmpty()) spans = emptyList()
         }
     }
     val title = titleField.text
@@ -184,7 +183,7 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
     }
 
     // Есть ли несохранённые правки: сравниваем с тем, что лежит в базе.
-    val dirty = title != note.title || body != note.body || (!note.checklist && spansJson != note.spansJson)
+    val dirty = title != note.title || body != note.body || spansJson != note.spansJson
     LaunchedEffect(note.id, title, body, spansJson, dirty) {
         vm.draft = if (dirty) AppViewModel.Draft(note.id, title, body, spansJson) else null
     }
@@ -199,9 +198,11 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
     }
 
     val ctxToast = androidx.compose.ui.platform.LocalContext.current
-    fun saveNow() {
+    fun saveAndExit() {
+        if (note.readOnly) return
         vm.save(note.id, title, body, spansJson)
-        android.widget.Toast.makeText(ctxToast, "Сохранено", android.widget.Toast.LENGTH_SHORT).show()
+        vm.draft = null
+        vm.closeEditor(title, body)
     }
     fun discard() {
         vm.draft = null
@@ -436,7 +437,7 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
         topBar = {
             TopStrip {
                 StripButton(Icons.AutoMirrored.Filled.ArrowBack, "Назад") { close() }
-                StripButton(Icons.Filled.Save, if (dirty) "Сохранить" else "Сохранено", accent = dirty) { if (!note.readOnly) saveNow() }
+                StripButton(Icons.Filled.Save, "Сохранить и выйти", accent = dirty) { saveAndExit() }
                 Box {
                     StripButton(Icons.Filled.Menu, "Шаблоны") { showTemplates = true }
                     DropdownMenu(expanded = showTemplates, onDismissRequest = { showTemplates = false }) {
@@ -487,6 +488,7 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                 if (note.id >= 0) StripButton(Icons.Filled.Notifications, "Напоминание") { showReminderDialog = true }
                 if (note.id >= 0 && Modules.on("geo")) StripButton(Icons.Filled.Place, "Напомнить по месту") { showGeoDialog = true }
                 if (note.id >= 0 && !note.readOnly) StripButton(Icons.Filled.PhotoCamera, "Фото") { pickPhoto() }
+                if (note.id >= 0 && !note.readOnly) AttachmentAddButton(vm, note.id)
                 if (note.id >= 0 && !note.readOnly) StripButton(Icons.Filled.Link, "Ссылка") { showLinkDialog = true }
                 if (routeAddr != null) StripButton(Icons.Filled.Directions, "Маршрут") { openRoute(routeCtx, routeAddr) }
                 if (note.id >= 0) StripButton(Icons.Filled.Tune, "Свойства") {
@@ -537,7 +539,35 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                 }
             }
             if (note.checklist) {
-                ChecklistBody(checklist, note.readOnly, Modifier.fillMaxWidth().weight(1f))
+                ChecklistBody(
+                    state = checklist,
+                    readOnly = note.readOnly,
+                    spans = spans,
+                    onSelectionChange = { selection ->
+                        bodyField = bodyField.copy(selection = androidx.compose.ui.text.TextRange(
+                            selection.start.coerceIn(0, bodyField.text.length),
+                            selection.end.coerceIn(0, bodyField.text.length),
+                        ))
+                        titleFocused = false
+                    },
+                    onTextEdit = { start, removed, inserted, selection ->
+                        spans = mapSpansForEdit(spans, start, removed, inserted, pending)
+                        pending = emptyMap()
+                        val serialized = checklist.serialized
+                        bodyField = TextFieldValue(
+                            serialized,
+                            androidx.compose.ui.text.TextRange(
+                                selection.start.coerceIn(0, serialized.length),
+                                selection.end.coerceIn(0, serialized.length),
+                            ),
+                        )
+                    },
+                    onPrefixEdit = { start, delta ->
+                        spans = if (delta > 0) mapSpansForEdit(spans, start, 0, delta, emptyMap())
+                        else mapSpansForEdit(spans, start, -delta, 0, emptyMap())
+                    },
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                )
             } else if (preview) {
                 val tbs = remember(body) { ru.stasoft.mynotes.data.findTables(body) }
                 NotePreview(

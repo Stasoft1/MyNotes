@@ -14,6 +14,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 import ru.stasoft.mynotes.ui.AppRoot
@@ -26,7 +28,10 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         // Скриншоты разрешены, но в списке недавних приложений содержимое не показывается.
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         setContent {
             MyNotesTheme(vm.themeMode) {
                 androidx.compose.runtime.CompositionLocalProvider(ru.stasoft.mynotes.ui.LocalButtonStyle provides vm.buttonStyle) {
@@ -55,6 +60,25 @@ private fun MyNotesTheme(mode: Int, content: @Composable () -> Unit) {
         else -> isSystemInDarkTheme()
     }
     val ctx = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    SideEffect {
+        val window = (view.context as? android.app.Activity)?.window
+        if (window != null) {
+            val bars = WindowCompat.getInsetsController(window, view)
+            bars.isAppearanceLightStatusBars = !dark
+            bars.isAppearanceLightNavigationBars = !dark
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isNavigationBarContrastEnforced = false
+            }
+            window.navigationBarColor = if (Build.VERSION.SDK_INT >= 35) {
+                android.graphics.Color.TRANSPARENT
+            } else if (dark) {
+                android.graphics.Color.rgb(16, 18, 24)
+            } else {
+                android.graphics.Color.rgb(247, 247, 251)
+            }
+        }
+    }
     val scheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
     } else {

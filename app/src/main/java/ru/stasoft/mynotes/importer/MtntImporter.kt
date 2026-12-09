@@ -16,6 +16,22 @@ import ru.stasoft.mynotes.data.NoteEntity
  * Атрибуты, смысл которых мы ещё не подтвердили на реальном файле, читаем осторожно.
  */
 object MtntImporter {
+    /** Бит MyTreeNotes, означающий, что текст записи хранится как список задач. */
+    const val CHECKLIST_FLAG = 2048
+
+    /** Преобразует маркеры MyTreeNotes в совместимый внутренний формат MyNotes. */
+    fun normalizeChecklistBody(body: String): String = body.split("\n").joinToString("\n") { line ->
+        when {
+            line.startsWith("[+]") -> "[x] " + line.drop(3).removePrefix(" ")
+            line.startsWith("[-]") -> line.drop(3).removePrefix(" ")
+            line.startsWith("{+}") -> "[x] \u2063" + line.drop(3).removePrefix(" ")
+            line.startsWith("{-}") -> "\u2063" + line.drop(3).removePrefix(" ")
+            else -> line
+        }
+    }
+
+    fun isChecklist(flags: Int): Boolean = flags and CHECKLIST_FLAG != 0
+
     class ImportException(message: String) : Exception(message)
 
     class Node(val attrs: Map<String, String>) {
@@ -76,11 +92,14 @@ object MtntImporter {
             suspend fun add(node: Node, parentId: Long?, position: Int) {
                 val a = node.attrs
                 val created = parseTime(a["date"]) ?: now
+                val flags = a["flags"]?.toIntOrNull() ?: 0
+                val checklist = isChecklist(flags)
+                val body = a["value"].orEmpty().let { if (checklist) normalizeChecklistBody(it) else it }
                 val id = dao.insert(
                     NoteEntity(
                         parentId = parentId,
                         title = a["title"].orEmpty(),
-                        body = a["value"].orEmpty(),
+                        body = body,
                         isFolder = node.children.isNotEmpty(),
                         sortIndex = position,
                         createdAt = created,
@@ -93,7 +112,8 @@ object MtntImporter {
                         reminderPeriod = a["reminderPeriod"]?.toIntOrNull() ?: 0,
                         reminderCheckDays = a["reminderCheckDays"]?.toIntOrNull() ?: 0,
                         reminderDoneAt = parseTime(a["reminderDone"]),
-                        flags = a["flags"]?.toIntOrNull() ?: 0,
+                        flags = flags,
+                        checklist = checklist,
                         mapJson = a["map"].orEmpty(),
                     ),
                 )

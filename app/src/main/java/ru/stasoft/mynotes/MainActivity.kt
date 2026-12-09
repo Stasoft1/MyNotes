@@ -1,6 +1,7 @@
 package ru.stasoft.mynotes
 
 import android.os.Build
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -18,22 +19,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
+import ru.stasoft.mynotes.reminders.ReminderNotifier
 import ru.stasoft.mynotes.ui.AppRoot
 import ru.stasoft.mynotes.ui.AppViewModel
-
-/** Индикатор нажатия без «волны»: рисует содержимое и больше ничего. Нужен, когда анимация выключена. */
-private object NoIndication : androidx.compose.foundation.IndicationNodeFactory {
-    override fun create(interactionSource: androidx.compose.foundation.interaction.InteractionSource): androidx.compose.ui.node.DelegatableNode =
-        object : androidx.compose.ui.Modifier.Node(), androidx.compose.ui.node.DrawModifierNode {
-            override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() {
-                drawContent()
-            }
-        }
-
-    override fun equals(other: Any?): Boolean = other === this
-
-    override fun hashCode(): Int = System.identityHashCode(this)
-}
 
 class MainActivity : FragmentActivity() {
     private val vm: AppViewModel by viewModels()
@@ -62,6 +50,18 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        val id = intent?.getLongExtra(ReminderNotifier.EXTRA_OPEN_NOTE_ID, -1L) ?: -1L
+        if (id > 0) vm.openById(id)
     }
 
     override fun onStop() {
@@ -73,6 +73,20 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         vm.onForeground()
     }
+}
+
+/** Индикатор нажатия без «волны»: рисует содержимое и больше ничего. Нужен, когда анимация выключена. */
+private object NoIndication : androidx.compose.foundation.IndicationNodeFactory {
+    override fun create(interactionSource: androidx.compose.foundation.interaction.InteractionSource): androidx.compose.ui.node.DelegatableNode =
+        object : androidx.compose.ui.Modifier.Node(), androidx.compose.ui.node.DrawModifierNode {
+            override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() {
+                drawContent()
+            }
+        }
+
+    override fun equals(other: Any?): Boolean = other === this
+
+    override fun hashCode(): Int = System.identityHashCode(this)
 }
 
 @Composable

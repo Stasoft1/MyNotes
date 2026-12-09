@@ -12,6 +12,7 @@ import ru.stasoft.mynotes.R
 
 object ReminderNotifier {
     private const val CHANNEL = "reminders"
+    const val EXTRA_OPEN_NOTE_ID = "open_note_id"
 
     fun ensureChannel(ctx: Context) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -39,7 +40,9 @@ object ReminderNotifier {
             else -> "Пропущено ${ReminderLogic.ruDays(days)}"
         }
         val open = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            ctx, e.id.toInt(), Intent(ctx, MainActivity::class.java)
+                .putExtra(EXTRA_OPEN_NOTE_ID, e.id)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         // На заблокированном экране название скрыто.
@@ -73,7 +76,7 @@ object ReminderNotifier {
     fun showService(ctx: Context, text: String) {
         ensureChannel(ctx)
         val open = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            ctx, 2_000_000, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(ctx, CHANNEL)
@@ -96,7 +99,7 @@ object ReminderNotifier {
     fun showText(ctx: Context, title: String, text: String, id: Int) {
         ensureChannel(ctx)
         val open = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            ctx, id, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(ctx, CHANNEL)
@@ -119,7 +122,7 @@ object ReminderNotifier {
     fun showBudget(ctx: Context, text: String) {
         ensureChannel(ctx)
         val open = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            ctx, 2_000_001, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(ctx, CHANNEL)
@@ -143,7 +146,9 @@ object ReminderNotifier {
     fun showGeo(ctx: Context, e: GeoEntry) {
         ensureChannel(ctx)
         val open = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            ctx, 1_000_000 + e.id.toInt(), Intent(ctx, MainActivity::class.java)
+                .putExtra(EXTRA_OPEN_NOTE_ID, e.id)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val publicVersion = NotificationCompat.Builder(ctx, CHANNEL)

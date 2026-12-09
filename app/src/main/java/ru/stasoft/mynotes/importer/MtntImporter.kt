@@ -32,6 +32,13 @@ object MtntImporter {
 
     fun isChecklist(flags: Int): Boolean = flags and CHECKLIST_FLAG != 0
 
+    /** Проверяет, содержит ли текст маркеры списков задач MyTreeNotes. */
+    fun hasChecklistMarkers(body: String): Boolean =
+        body.lineSequence().any { line ->
+            line.startsWith("[+]") || line.startsWith("[-]") ||
+                line.startsWith("{+}") || line.startsWith("{-}")
+        }
+
     class ImportException(message: String) : Exception(message)
 
     class Node(val attrs: Map<String, String>) {
@@ -93,8 +100,9 @@ object MtntImporter {
                 val a = node.attrs
                 val created = parseTime(a["date"]) ?: now
                 val flags = a["flags"]?.toIntOrNull() ?: 0
-                val checklist = isChecklist(flags)
-                val body = a["value"].orEmpty().let { if (checklist) normalizeChecklistBody(it) else it }
+                val rawBody = a["value"].orEmpty()
+                val checklist = isChecklist(flags) || hasChecklistMarkers(rawBody)
+                val body = if (checklist) normalizeChecklistBody(rawBody) else rawBody
                 val id = dao.insert(
                     NoteEntity(
                         parentId = parentId,

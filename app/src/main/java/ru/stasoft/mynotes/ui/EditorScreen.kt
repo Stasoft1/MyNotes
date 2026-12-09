@@ -147,6 +147,8 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
     var tableDlg by remember { mutableStateOf<TableDraft?>(null) }
     // Заметка с таблицами открывается в просмотре: текст, таблица, текст.
     var preview by remember(note.id) { mutableStateOf(!note.checklist && ru.stasoft.mynotes.data.findTables(draft0?.body ?: note.body).isNotEmpty()) }
+    // Список задач открывается в режиме чтения: править его можно тумблером в нижней панели.
+    var checklistPreview by remember(note.id) { mutableStateOf(note.checklist) }
     val spansJson = spansToJson(spans)
     // Режим списка задач: пункты строятся из текущего текста при включении режима.
     val checklist = remember(note.id, note.checklist) { ChecklistState(bodyField.text) }
@@ -542,6 +544,7 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                 ChecklistBody(
                     state = checklist,
                     readOnly = note.readOnly,
+                    preview = checklistPreview,
                     spans = spans,
                     onSelectionChange = { selection ->
                         bodyField = bodyField.copy(selection = androidx.compose.ui.text.TextRange(
@@ -565,6 +568,17 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                     onPrefixEdit = { start, delta ->
                         spans = if (delta > 0) mapSpansForEdit(spans, start, 0, delta, emptyMap())
                         else mapSpansForEdit(spans, start, -delta, 0, emptyMap())
+                    },
+                    onRemoveRanges = { ranges ->
+                        spans = ru.stasoft.mynotes.data.mapSpansForRemovals(spans, ranges)
+                        val serialized = checklist.serialized
+                        bodyField = TextFieldValue(
+                            serialized,
+                            androidx.compose.ui.text.TextRange(
+                                bodyField.selection.start.coerceIn(0, serialized.length),
+                                bodyField.selection.end.coerceIn(0, serialized.length),
+                            ),
+                        )
                     },
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )
@@ -662,6 +676,10 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                     }
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    if (note.checklist) ToolButton(
+                        if (checklistPreview) Icons.Filled.Edit else Icons.Filled.Visibility,
+                        if (checklistPreview) "Режим редактирования" else "Режим просмотра",
+                    ) { checklistPreview = !checklistPreview }
                     ToolButton(Icons.Filled.TableChart, "Таблица") {
                         if (note.readOnly) return@ToolButton
                         val hit = if (titleFocused) null else ru.stasoft.mynotes.data.tableAt(bodyField.text, bodyField.selection.start)

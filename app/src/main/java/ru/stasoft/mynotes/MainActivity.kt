@@ -21,6 +21,20 @@ import androidx.fragment.app.FragmentActivity
 import ru.stasoft.mynotes.ui.AppRoot
 import ru.stasoft.mynotes.ui.AppViewModel
 
+/** Индикатор нажатия без «волны»: рисует содержимое и больше ничего. Нужен, когда анимация выключена. */
+private object NoIndication : androidx.compose.foundation.IndicationNodeFactory {
+    override fun create(interactionSource: androidx.compose.foundation.interaction.InteractionSource): androidx.compose.ui.node.DelegatableNode =
+        object : androidx.compose.ui.Modifier.Node(), androidx.compose.ui.node.DrawModifierNode {
+            override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() {
+                drawContent()
+            }
+        }
+
+    override fun equals(other: Any?): Boolean = other === this
+
+    override fun hashCode(): Int = System.identityHashCode(this)
+}
+
 class MainActivity : FragmentActivity() {
     private val vm: AppViewModel by viewModels()
 
@@ -34,8 +48,17 @@ class MainActivity : FragmentActivity() {
         )
         setContent {
             MyNotesTheme(vm.themeMode) {
-                androidx.compose.runtime.CompositionLocalProvider(ru.stasoft.mynotes.ui.LocalButtonStyle provides vm.buttonStyle) {
-                    AppRoot(vm)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    ru.stasoft.mynotes.ui.LocalButtonStyle provides vm.buttonStyle,
+                    ru.stasoft.mynotes.ui.LocalAnimations provides vm.animationsEnabled,
+                ) {
+                    if (vm.animationsEnabled) {
+                        AppRoot(vm)
+                    } else {
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.foundation.LocalIndication provides NoIndication,
+                        ) { AppRoot(vm) }
+                    }
                 }
             }
         }

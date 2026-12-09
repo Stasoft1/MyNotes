@@ -145,6 +145,15 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         uiPrefs().edit().putBoolean("long_press_vibration", enabled).apply()
     }
 
+    /** Плавное появление списков и отклик на нажатие. */
+    var animationsEnabled by mutableStateOf(uiPrefs().getBoolean("animations", true))
+        private set
+
+    fun updateAnimations(enabled: Boolean) {
+        animationsEnabled = enabled
+        uiPrefs().edit().putBoolean("animations", enabled).apply()
+    }
+
     fun setTheme(mode: Int) {
         themeMode = mode
         app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).edit().putInt("theme", mode).apply()

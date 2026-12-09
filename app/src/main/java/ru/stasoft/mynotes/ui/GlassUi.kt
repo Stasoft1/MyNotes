@@ -1,6 +1,8 @@
 package ru.stasoft.mynotes.ui
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,6 +57,9 @@ import androidx.compose.ui.unit.sp
 
 /** Стиль кнопок: 0 — объёмные (тёмные), 1 — «стеклянные», 2 — плоские, 3 — мягкие, 4 — контурные, 5 — градиентные, 6 — неон. */
 val LocalButtonStyle = compositionLocalOf { 0 }
+
+/** Плавные переходы интерфейса: выключаются переключателем «Анимация» в настройках. */
+val LocalAnimations = compositionLocalOf { true }
 
 private val LAVENDER = Color(0xFFC9C2F5)
 private val MINT = Color(0xFFBFE9D2)
@@ -207,7 +212,11 @@ fun AppButton(
 @Composable
 fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val dark = isDarkTheme()
-    val knobX by animateDpAsState(if (checked) 27.dp else 3.dp, label = "knob")
+    val knobX by animateDpAsState(
+        if (checked) 27.dp else 3.dp,
+        animationSpec = if (LocalAnimations.current) spring() else snap(),
+        label = "knob",
+    )
     Box(
         modifier
             .padding(2.dp)

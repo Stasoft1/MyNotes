@@ -158,6 +158,22 @@ fun SettingsDialog(
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                         }
                         "advanced" -> {
+                    SettingsTitle("Анимация")
+                    Row(
+                        Modifier.fillMaxWidth().clickable { vm.updateAnimations(!vm.animationsEnabled) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Анимация", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Плавное появление списков и отклик на нажатие",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        AppSwitch(checked = vm.animationsEnabled, onCheckedChange = vm::updateAnimations)
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     SettingsTitle("Создание папок")
                     Surface(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),

@@ -1,5 +1,6 @@
 package ru.stasoft.mynotes.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
@@ -83,25 +86,70 @@ class ChecklistState(body: String) {
     }
 }
 
+/** Длина строки пункта в сериализованном тексте: префиксы [x] / красного и текст. */
+internal fun checklistLineLength(item: CheckItem): Int =
+    (if (item.checked) DONE.length else 0) +
+        (if (item.red) RED.length else 0) +
+        item.text.replace("\n", ITEM_NEWLINE).length
+
+/** Позиция начала строки пункта [index] в сериализованном тексте. */
+internal fun checklistLineStart(items: List<CheckItem>, index: Int): Int =
+    items.take(index).sumOf { checklistLineLength(it) + 1 }
+
+/** Позиция начала текста пункта [index] (после префиксов [x] и красного). */
+internal fun checklistContentStart(items: List<CheckItem>, index: Int): Int {
+    val item = items[index]
+    return checklistLineStart(items, index) +
+        (if (item.checked) DONE.length else 0) + (if (item.red) RED.length else 0)
+}
+
+/**
+ * Позиция, куда вставляется (и откуда убирается) префикс «[x] » пункта [index]:
+ * это начало строки пункта, потому что «[x] » стоит перед префиксом красного.
+ * Не зависит от того, отмечен пункт сейчас или нет.
+ */
+internal fun checklistDonePrefixStart(items: List<CheckItem>, index: Int): Int =
+    checklistLineStart(items, index)
+
+/**
+ * Позиция, куда вставляется (и откуда убирается) префикс красного пункта [index]:
+ * сразу после префикса «[x] » и перед текстом. Не зависит от того, красный пункт сейчас или нет.
+ */
+internal fun checklistRedPrefixStart(items: List<CheckItem>, index: Int): Int =
+    checklistLineStart(items, index) + (if (items[index].checked) DONE.length else 0)
+
+/**
+ * Диапазон, который исчезает из сериализованного текста вместе с пунктом [index]:
+ * строка пункта и её разделитель. У последнего пункта удаляется перевод строки перед ним.
+ */
+internal fun checklistRemovalRange(items: List<CheckItem>, index: Int): Pair<Int, Int> {
+    val lineStart = checklistLineStart(items, index)
+    val separator = if (index < items.lastIndex || index > 0) 1 else 0
+    val start = if (index == items.lastIndex && index > 0) lineStart - 1 else lineStart
+    return start to checklistLineLength(items[index]) + separator
+}
+
+/** Диапазоны удаления для всех отмеченных пунктов (позиции — в старом тексте). */
+internal fun checklistRemovalRangesForChecked(items: List<CheckItem>): List<Pair<Int, Int>> =
+    items.indices.filter { items[it].checked }.map { checklistRemovalRange(items, it) }
+
 @Composable
 fun ChecklistBody(
     state: ChecklistState,
     readOnly: Boolean,
+    preview: Boolean = false,
     spans: List<Span>,
     onSelectionChange: (TextRange) -> Unit,
     onTextEdit: (Int, Int, Int, TextRange) -> Unit,
     onPrefixEdit: (Int, Int) -> Unit,
+    onRemoveRanges: (List<Pair<Int, Int>>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val items = state.items
     LazyColumn(modifier) {
         items(items, key = { it.id }) { item ->
             val index = items.indexOf(item)
-            val itemStart = items.take(index).sumOf {
-                (if (it.checked) DONE.length else 0) +
-                    (if (it.red) RED.length else 0) +
-                    it.text.replace("\n", ITEM_NEWLINE).length + 1
-            } + (if (item.checked) DONE.length else 0) + (if (item.red) RED.length else 0)
+            val itemStart = checklistContentStart(items, index)
             val itemSpans = spans.mapNotNull { span ->
                 val from = itemStart
                 val to = from + item.text.length
@@ -115,19 +163,42 @@ fun ChecklistBody(
                     try { focus.requestFocus() } catch (_: Exception) { }
                 }
             }
+            // В режиме просмотра касание по строке переключает красный цвет пункта.
+            val toggleRed = {
+                val start = checklistRedPrefixStart(items, index)
+                item.red = !item.red
+                onPrefixEdit(start, if (item.red) RED.length else -RED.length)
+            }
+            val itemTextStyle = MaterialTheme.typography.bodyLarge.copy(
+                color = (if (item.red) Color(0xFFE53935) else MaterialTheme.colorScheme.onSurface)
+                    .copy(alpha = if (item.checked) 0.4f else 1f),
+                fontWeight = if (item.red) FontWeight.Bold else null,
+                textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
+            )
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 1.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 1.dp)
+                    .then(if (preview && !readOnly) Modifier.clickable { toggleRed() } else Modifier),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AppCheckbox(
                     checked = item.checked,
                     enabled = !readOnly,
                     onCheckedChange = {
-                        onPrefixEdit(itemStart, if (it) DONE.length else -DONE.length)
+                        // Префикс «[x] » стоит в начале строки пункта, а не перед его текстом.
+                        onPrefixEdit(checklistDonePrefixStart(items, index), if (it) DONE.length else -DONE.length)
                         item.checked = it
                     },
                 )
-                BasicTextField(
+                if (preview && !readOnly) {
+                    // В просмотре — обычный текст: поле ввода забирало касание себе, и красный не переключался.
+                    Text(
+                        text = SpanTransformation(itemSpans).filter(AnnotatedString(item.text)).text,
+                        style = itemTextStyle,
+                        modifier = Modifier.weight(1f)
+                            .heightIn(min = 36.dp)
+                            .padding(vertical = 2.dp),
+                    )
+                } else BasicTextField(
                     value = item.fieldValue,
                     onValueChange = { value ->
                         val old = item.text
@@ -153,11 +224,8 @@ fun ChecklistBody(
                             )
                         }
                     },
-                    readOnly = readOnly,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (item.checked) 0.4f else 1f),
-                        textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
-                    ),
+                    readOnly = readOnly || preview,
+                    textStyle = itemTextStyle,
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     visualTransformation = SpanTransformation(itemSpans),
                     modifier = Modifier.weight(1f)
@@ -167,19 +235,27 @@ fun ChecklistBody(
                         .onFocusChanged { if (it.isFocused) onSelectionChange(TextRange(itemStart)) },
                     decorationBox = { innerTextField -> innerTextField() },
                 )
-                if (!readOnly) {
-                    IconButton(onClick = { items.remove(item) }) {
+                if (!readOnly && !preview) {
+                    IconButton(onClick = {
+                        val (removeStart, length) = checklistRemovalRange(items, index)
+                        items.remove(item)
+                        onRemoveRanges(listOf(removeStart to length))
+                    }) {
                         Icon(Icons.Filled.Close, "Удалить пункт")
                     }
                 }
             }
         }
-        if (!readOnly) {
+        if (!readOnly && !preview) {
             item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                     TextButton(onClick = { state.addAfter(items.size - 1) }) { Text("+ Добавить пункт") }
                     if (items.any { it.checked }) {
-                        TextButton(onClick = { state.removeChecked() }) { Text("Удалить отмеченные") }
+                        TextButton(onClick = {
+                            val ranges = checklistRemovalRangesForChecked(items)
+                            state.removeChecked()
+                            onRemoveRanges(ranges)
+                        }) { Text("Удалить отмеченные") }
                     }
                 }
             }

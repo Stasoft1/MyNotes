@@ -719,7 +719,7 @@ fun TreeScreen(vm: AppViewModel) {
                                 shadowElevation = 24f
                                 shape = RoundedCornerShape(12.dp)
                             }
-                    } else Modifier.animateItem())
+                    } else if (LocalAnimations.current) Modifier.animateItem() else Modifier)
                     val dragMod = if (vm.multi != null) Modifier else Modifier
                         .pointerInput(note.id, canDrag) {
                             detectDragGesturesAfterLongPress(

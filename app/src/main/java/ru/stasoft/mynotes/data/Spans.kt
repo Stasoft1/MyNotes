@@ -134,6 +134,15 @@ fun mapSpansForEdit(
     return normalize(out)
 }
 
+/**
+ * Пересчитывает оформление после удаления нескольких диапазонов. Позиции — в старом тексте;
+ * диапазоны применяются от конца к началу, чтобы не сдвигать ещё не обработанные.
+ */
+fun mapSpansForRemovals(spans: List<Span>, ranges: List<Pair<Int, Int>>): List<Span> =
+    ranges.sortedByDescending { it.first }.fold(spans) { acc, (start, length) ->
+        mapSpansForEdit(acc, start, length, 0, emptyMap())
+    }
+
 /** Выравнивание строки, начинающейся в [lineStart]. */
 fun alignAtLine(spans: List<Span>, lineStart: Int): String? =
     spans.firstOrNull { it.kind == SpanKind.ALIGN && it.start <= lineStart && it.end > lineStart }?.value

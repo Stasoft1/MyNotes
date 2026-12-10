@@ -167,14 +167,14 @@ fun ReminderDialog(
                 }
                 Box {
                     TextButton(onClick = { periodMenu = true }) { Text("Повтор: ${ReminderLogic.periodLabel(period)}") }
-                    DropdownMenu(expanded = periodMenu, onDismissRequest = { periodMenu = false }) {
+                    AppDropdownMenu(expanded = periodMenu, onDismissRequest = { periodMenu = false }) {
                         PERIOD_LABELS.forEachIndexed { i, label ->
-                            DropdownMenuItem(text = { Text(label) }, onClick = {
+                            AppMenuItem(text = { Text(label) }, onClick = {
                                 period = i
                                 periodMenu = false
                             })
                         }
-                        DropdownMenuItem(text = { Text("Свой интервал…") }, onClick = {
+                        AppMenuItem(text = { Text("Свой интервал…") }, onClick = {
                             periodMenu = false
                             customDlg = true
                         })

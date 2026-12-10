@@ -186,9 +186,9 @@ fun BackupDialog(vm: AppViewModel, onDismiss: () -> Unit) {
                             Text("Время (примерно)", modifier = Modifier.weight(1f))
                             androidx.compose.foundation.layout.Box {
                                 TextButton(onClick = { hourMenu = true }) { Text("%02d:00".format(hour)) }
-                                DropdownMenu(expanded = hourMenu, onDismissRequest = { hourMenu = false }) {
+                                AppDropdownMenu(expanded = hourMenu, onDismissRequest = { hourMenu = false }) {
                                     (0..23).forEach { h ->
-                                        DropdownMenuItem(text = { Text("%02d:00".format(h)) }, onClick = { hourMenu = false; hour = h; savePrefs() })
+                                        AppMenuItem(text = { Text("%02d:00".format(h)) }, onClick = { hourMenu = false; hour = h; savePrefs() })
                                     }
                                 }
                             }

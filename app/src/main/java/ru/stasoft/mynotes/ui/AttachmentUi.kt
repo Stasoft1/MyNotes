@@ -109,14 +109,14 @@ fun AttachmentStrip(vm: AppViewModel, noteId: Long, readOnly: Boolean) {
                             IconButton(onClick = { menuFor = item.id }) {
                                 Icon(Icons.Filled.MoreVert, contentDescription = "Действия с файлом")
                             }
-                            DropdownMenu(expanded = menuFor == item.id, onDismissRequest = { menuFor = null }) {
-                                DropdownMenuItem(text = { Text("Открыть") }, leadingIcon = { Icon(Icons.Filled.Description, null) },
+                            AppDropdownMenu(expanded = menuFor == item.id, onDismissRequest = { menuFor = null }) {
+                                AppMenuItem(text = { Text("Открыть") }, leadingIcon = { Icon(Icons.Filled.Description, null) },
                                     onClick = { menuFor = null; vm.openAttachment(item) })
-                                DropdownMenuItem(text = { Text("Скачать") }, leadingIcon = { Icon(Icons.Filled.Download, null) },
+                                AppMenuItem(text = { Text("Скачать") }, leadingIcon = { Icon(Icons.Filled.Download, null) },
                                     onClick = { menuFor = null; selected = item; saveLauncher.launch(item.fileName) })
-                                if (!readOnly) DropdownMenuItem(text = { Text("Переименовать") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                                if (!readOnly) AppMenuItem(text = { Text("Переименовать") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
                                     onClick = { menuFor = null; renameValue = item.fileName; renaming = item })
-                                if (!readOnly) DropdownMenuItem(text = { Text("Удалить") }, leadingIcon = { Icon(Icons.Filled.Delete, null) },
+                                if (!readOnly) AppMenuItem(text = { Text("Удалить") }, leadingIcon = { Icon(Icons.Filled.Delete, null) },
                                     onClick = { menuFor = null; deleting = item })
                             }
                         }

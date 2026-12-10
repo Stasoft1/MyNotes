@@ -1,6 +1,9 @@
 package ru.stasoft.mynotes.ui
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,9 +12,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,7 +28,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -50,11 +57,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Стиль кнопок: 0 — объёмные (тёмные), 1 — «стеклянные», 2 — плоские, 3 — мягкие, 4 — контурные, 5 — градиентные, 6 — неон. */
 val LocalButtonStyle = compositionLocalOf { 0 }
+
+/** Плавные переходы интерфейса: выключаются переключателем «Анимация» в настройках. */
+val LocalAnimations = compositionLocalOf { true }
 
 private val LAVENDER = Color(0xFFC9C2F5)
 private val MINT = Color(0xFFBFE9D2)
@@ -192,12 +203,19 @@ fun AppButton(
             }
         }
     } else {
-        Button(onClick = onClick, modifier = modifier, enabled = enabled) {
+        Button(
+            onClick = onClick,
+            modifier = modifier.heightIn(min = 50.dp),
+            enabled = enabled,
+            shape = RoundedCornerShape(18.dp),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 5.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        ) {
             if (icon != null) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
                 Box(Modifier.size(8.dp))
             }
-            Text(text)
+            Text(text, style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -207,7 +225,11 @@ fun AppButton(
 @Composable
 fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val dark = isDarkTheme()
-    val knobX by animateDpAsState(if (checked) 27.dp else 3.dp, label = "knob")
+    val knobX by animateDpAsState(
+        if (checked) 27.dp else 3.dp,
+        animationSpec = if (LocalAnimations.current) spring() else snap(),
+        label = "knob",
+    )
     Box(
         modifier
             .padding(2.dp)
@@ -258,11 +280,46 @@ fun GlassRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = M
     }
 }
 
-/** Переключатель/флажок/радиокнопка: в стеклянном стиле свои, иначе обычные. */
+/** Современный переключатель: мягкая дорожка, объёмный бегунок и плавное движение. */
+@Composable
+fun ModernSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val thumbX by animateDpAsState(
+        if (checked) 22.dp else 2.dp,
+        animationSpec = if (LocalAnimations.current) spring() else snap(),
+        label = "modern-thumb",
+    )
+    val scheme = MaterialTheme.colorScheme
+    val track = if (checked) listOf(scheme.primary, scheme.tertiary) else listOf(scheme.surfaceVariant, scheme.surfaceVariant)
+    Box(
+        modifier
+            .padding(2.dp)
+            .alpha(if (enabled) 1f else 0.45f)
+            .size(width = 52.dp, height = 32.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.horizontalGradient(track))
+            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .then(
+                if (onCheckedChange != null) Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                else Modifier,
+            ),
+    ) {
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = thumbX)
+                .size(28.dp)
+                .shadow(3.dp, CircleShape)
+                .clip(CircleShape)
+                .background(if (checked) scheme.onPrimary else scheme.surface),
+        )
+    }
+}
+
+/** Переключатель/флажок/радиокнопка: в стеклянном стиле свои, иначе современные. */
 @Composable
 fun AppSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     if (LocalButtonStyle.current == 1) GlassSwitch(checked, onCheckedChange, modifier, enabled)
-    else Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
+    else ModernSwitch(checked, onCheckedChange, modifier, enabled)
 }
 
 @Composable
@@ -348,6 +405,61 @@ fun GlassTabs(items: List<Pair<ImageVector, String>>, selected: Int, onSelect: (
                 Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(24.dp))
                 Text(label, color = fg, fontSize = 12.sp)
             }
+        }
+    }
+}
+
+/** Выпадающее меню с мягкими углами, тенью и тонкой рамкой. */
+@Composable
+fun AppDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    offset: DpOffset = DpOffset(0.dp, 0.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        offset = offset,
+        shape = RoundedCornerShape(20.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 6.dp,
+        shadowElevation = 12.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        content = content,
+    )
+}
+
+/** Пункт меню: скруглённая подсветка, значок слева и ровные отступы. */
+@Composable
+fun AppMenuItem(
+    text: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.5f)
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leadingIcon != null) {
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { leadingIcon() }
+            Box(Modifier.width(12.dp))
+        }
+        Box(Modifier.weight(1f)) { text() }
+        if (trailingIcon != null) {
+            Box(Modifier.width(12.dp))
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { trailingIcon() }
         }
     }
 }

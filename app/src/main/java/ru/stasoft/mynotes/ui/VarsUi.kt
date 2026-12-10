@@ -120,9 +120,9 @@ fun VarsSection(
             Button(onClick = { adding = true }) { Text("+ Переменная") }
             androidx.compose.foundation.layout.Box {
                 FilledTonalButton(onClick = { presets = true }) { Text("Готовый набор ▾") }
-                DropdownMenu(expanded = presets, onDismissRequest = { presets = false }) {
+                AppDropdownMenu(expanded = presets, onDismissRequest = { presets = false }) {
                     ru.stasoft.mynotes.data.VAR_PRESETS.forEach { (label, defs) ->
-                        DropdownMenuItem(text = { Text(label) }, onClick = {
+                        AppMenuItem(text = { Text(label) }, onClick = {
                             presets = false
                             val have = own.map { it.name }.toSet() + inheritedNames
                             onChange(own + defs.filter { it.name !in have })
@@ -183,9 +183,9 @@ private fun AggDropdown(agg: String, onPick: (String) -> Unit) {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
             Text((AGG_LABELS[agg] ?: agg) + "  ▾")
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             AGG_LABELS.forEach { (k, label) ->
-                DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onPick(k) })
+                AppMenuItem(text = { Text(label) }, onClick = { open = false; onPick(k) })
             }
         }
     }
@@ -292,9 +292,9 @@ private fun VarEditDialog(
                         OutlinedButton(onClick = { pickVar = true }, enabled = otherNames.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
                             Text("Вставить переменную  ▾")
                         }
-                        DropdownMenu(expanded = pickVar, onDismissRequest = { pickVar = false }) {
+                        AppDropdownMenu(expanded = pickVar, onDismissRequest = { pickVar = false }) {
                             otherNames.forEach { n ->
-                                DropdownMenuItem(text = { Text(n) }, onClick = { pickVar = false; formula = appendToken(formula, "{$n}") })
+                                AppMenuItem(text = { Text(n) }, onClick = { pickVar = false; formula = appendToken(formula, "{$n}") })
                             }
                         }
                     }

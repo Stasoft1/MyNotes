@@ -137,14 +137,14 @@ fun ReportDialog(vm: AppViewModel, folderId: Long?, onDismiss: () -> Unit) {
                         TextButton(onClick = { levelMenu = true }) {
                             Text(if (lv == 0) "Строки: все заметки" else "Строки: уровень $lv")
                         }
-                        DropdownMenu(expanded = levelMenu, onDismissRequest = { levelMenu = false }) {
+                        AppDropdownMenu(expanded = levelMenu, onDismissRequest = { levelMenu = false }) {
                             (1..maxDepth).forEach { d ->
-                                DropdownMenuItem(
+                                AppMenuItem(
                                     text = { Text(if (d == 1) "Уровень 1 (прямое содержимое)" else "Уровень $d") },
                                     onClick = { levelMenu = false; level = d; prefs(ctx).edit().putInt("level_$key", d).apply() },
                                 )
                             }
-                            DropdownMenuItem(
+                            AppMenuItem(
                                 text = { Text("Все заметки") },
                                 onClick = { levelMenu = false; level = 0; prefs(ctx).edit().putInt("level_$key", 0).apply() },
                             )

@@ -372,106 +372,106 @@ fun TreeScreen(vm: AppViewModel) {
                 }
                 Box {
                     StripButton(Icons.Filled.MoreVert, "Меню") { menuOpen = true }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
+                    AppDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        AppMenuItem(
                             text = { Text("Сортировка") },
                             onClick = {
                                 menuOpen = false
                                 showSort = true
                             },
                         )
-                        DropdownMenuItem(
+                        AppMenuItem(
                             text = { Text("Анализ данных…") },
                             onClick = {
                                 menuOpen = false
                                 showAnalysis = true
                             },
                         )
-                        DropdownMenuItem(
+                        AppMenuItem(
                             text = { Text("Отчёт по папке…") },
                             onClick = {
                                 menuOpen = false
                                 showReport = true
                             },
                         )
-                        DropdownMenuItem(
+                        AppMenuItem(
                             text = { Text(if (vm.selectedId != null) "Экспорт выбранного в PDF" else "Экспорт папки в PDF") },
                             onClick = {
                                 menuOpen = false
                                 vm.exportPdf(vm.selectedId)
                             },
                         )
-                        if (ru.stasoft.mynotes.modules.Modules.on("auto") && serviceStatus.isNotEmpty()) DropdownMenuItem(
+                        if (ru.stasoft.mynotes.modules.Modules.on("auto") && serviceStatus.isNotEmpty()) AppMenuItem(
                             text = { Text("Состояние ТО…") },
                             onClick = {
                                 menuOpen = false
                                 showService = true
                             },
                         )
-                        if (ru.stasoft.mynotes.modules.Modules.on("auto")) DropdownMenuItem(
+                        if (ru.stasoft.mynotes.modules.Modules.on("auto")) AppMenuItem(
                             text = { Text("Статистика заправок…") },
                             onClick = {
                                 menuOpen = false
                                 showFuel = true
                             },
                         )
-                        if (ru.stasoft.mynotes.modules.Modules.on("auto")) DropdownMenuItem(
+                        if (ru.stasoft.mynotes.modules.Modules.on("auto")) AppMenuItem(
                             text = { Text("Расходы на авто…") },
                             onClick = {
                                 menuOpen = false
                                 showCarCost = true
                             },
                         )
-                        if (ru.stasoft.mynotes.modules.Modules.on("util")) DropdownMenuItem(
+                        if (ru.stasoft.mynotes.modules.Modules.on("util")) AppMenuItem(
                             text = { Text("Коммунальные услуги…") },
                             onClick = {
                                 menuOpen = false
                                 showUtil = true
                             },
                         )
-                        DropdownMenuItem(
+                        AppMenuItem(
                             text = { Text("Выбрать несколько") },
                             onClick = {
                                 menuOpen = false
                                 vm.startMulti(vm.selectedId)
                             },
                         )
-                        if (vm.dateKindsOn().isNotEmpty()) DropdownMenuItem(
+                        if (vm.dateKindsOn().isNotEmpty()) AppMenuItem(
                             text = { Text("Сроки и даты…") },
                             onClick = {
                                 menuOpen = false
                                 showDates = true
                             },
                         )
-                        if (ru.stasoft.mynotes.modules.Modules.on("health")) DropdownMenuItem(
+                        if (ru.stasoft.mynotes.modules.Modules.on("health")) AppMenuItem(
                             text = { Text("Показатели…") },
                             onClick = {
                                 menuOpen = false
                                 showHealth = true
                             },
                         )
-                        if (ru.stasoft.mynotes.modules.Modules.on("habits")) DropdownMenuItem(
+                        if (ru.stasoft.mynotes.modules.Modules.on("habits")) AppMenuItem(
                             text = { Text("Привычки…") },
                             onClick = {
                                 menuOpen = false
                                 showHabits = true
                             },
                         )
-                        if (ru.stasoft.mynotes.modules.Modules.on("budget")) DropdownMenuItem(
+                        if (ru.stasoft.mynotes.modules.Modules.on("budget")) AppMenuItem(
                             text = { Text("Бюджет…") },
                             onClick = {
                                 menuOpen = false
                                 showBudget = true
                             },
                         )
-                        DropdownMenuItem(
+                        AppMenuItem(
                             text = { Text("Таблица по папке…") },
                             onClick = {
                                 menuOpen = false
                                 showTable = true
                             },
                         )
-                        DropdownMenuItem(
+                        AppMenuItem(
                             text = { Text("Настройки") },
                             leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                             onClick = {
@@ -479,14 +479,14 @@ fun TreeScreen(vm: AppViewModel) {
                                 showSettings = true
                             },
                         )
-                        if (!vm.noPassword) DropdownMenuItem(
+                        if (!vm.noPassword) AppMenuItem(
                             text = { Text("Заблокировать") },
                             onClick = {
                                 menuOpen = false
                                 vm.lock()
                             },
                         )
-                        DropdownMenuItem(
+                        AppMenuItem(
                             text = { Text("Выход") },
                             onClick = {
                                 menuOpen = false

@@ -442,11 +442,11 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                 StripButton(Icons.Filled.Save, "Сохранить и выйти", accent = dirty) { saveAndExit() }
                 Box {
                     StripButton(Icons.Filled.Menu, "Шаблоны") { showTemplates = true }
-                    DropdownMenu(expanded = showTemplates, onDismissRequest = { showTemplates = false }) {
+                    AppDropdownMenu(expanded = showTemplates, onDismissRequest = { showTemplates = false }) {
                         if (snippets.isEmpty()) {
-                            DropdownMenuItem(text = { Text("Шаблонов нет") }, onClick = { showTemplates = false }, enabled = false)
+                            AppMenuItem(text = { Text("Шаблонов нет") }, onClick = { showTemplates = false }, enabled = false)
                         }
-                        if ((ru.stasoft.mynotes.data.REQUEST_MODULE_ID.isNotEmpty() && Modules.on(ru.stasoft.mynotes.data.REQUEST_MODULE_ID))) DropdownMenuItem(
+                        if ((ru.stasoft.mynotes.data.REQUEST_MODULE_ID.isNotEmpty() && Modules.on(ru.stasoft.mynotes.data.REQUEST_MODULE_ID))) AppMenuItem(
                             text = { Text(ru.stasoft.mynotes.data.REQUEST_MENU_TITLE) },
                             enabled = !note.readOnly && !note.checklist,
                             onClick = {
@@ -457,7 +457,7 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                             },
                         )
                         snippets.forEach { sn ->
-                            DropdownMenuItem(
+                            AppMenuItem(
                                 text = { Text(sn.label, maxLines = 2) },
                                 enabled = !note.readOnly,
                                 onClick = {
@@ -651,9 +651,9 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                         FmtButton(Icons.Filled.FormatColorFill, "Цвет фона", isActive(SpanKind.BACKGROUND)) { showBgColor = true }
                         Box {
                             FmtButton(Icons.Filled.FormatSize, "Размер шрифта", isActive(SpanKind.SIZE)) { showSizes = true }
-                            DropdownMenu(expanded = showSizes, onDismissRequest = { showSizes = false }) {
+                            AppDropdownMenu(expanded = showSizes, onDismissRequest = { showSizes = false }) {
                                 FONT_SIZES.forEach { (label, size) ->
-                                    DropdownMenuItem(
+                                    AppMenuItem(
                                         text = { Text(label) },
                                         onClick = {
                                             showSizes = false

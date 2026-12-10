@@ -52,8 +52,8 @@ fun QuickMenu(vm: AppViewModel, expanded: Boolean, onDismiss: () -> Unit, onPhot
     LaunchedEffect(expanded) { if (expanded) all = vm.allNotesOnce() }
     val by = remember(all) { all.associateBy { it.id } }
     val sn = remember(snippets) { snippets.associate { it.id to it.label } }
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuItem(
+    AppDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        AppMenuItem(
             text = { Column { Text("📷 Заметка по фото"); Text("QR чека, текст с бумаги", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
             onClick = { onDismiss(); onPhoto() },
         )
@@ -62,7 +62,7 @@ fun QuickMenu(vm: AppViewModel, expanded: Boolean, onDismiss: () -> Unit, onPhot
             Text("Заготовок пока нет. Заготовка: папка + шаблон, создаётся одним нажатием.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 260.dp), style = MaterialTheme.typography.bodySmall)
         }
         vm.quickPresets.forEach { p ->
-            DropdownMenuItem(
+            AppMenuItem(
                 text = {
                     Column {
                         Text(p.name)
@@ -73,7 +73,7 @@ fun QuickMenu(vm: AppViewModel, expanded: Boolean, onDismiss: () -> Unit, onPhot
             )
         }
         HorizontalDivider()
-        DropdownMenuItem(text = { Text("Настроить…") }, onClick = onConfigure)
+        AppMenuItem(text = { Text("Настроить…") }, onClick = onConfigure)
     }
 }
 

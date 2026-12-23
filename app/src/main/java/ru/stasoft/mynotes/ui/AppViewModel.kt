@@ -119,6 +119,42 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).edit().putInt("wallpaper_alpha", wallpaperAlpha).apply()
     }
 
+    /** Плотность строк списка: 0 — самые маленькие отступы, 1 — чуть больше, 2 — как раньше. */
+    var rowDensity by mutableStateOf(app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).getInt("row_density", 2))
+        private set
+
+    fun chooseRowDensity(value: Int) {
+        rowDensity = value.coerceIn(0, 2)
+        app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).edit().putInt("row_density", rowDensity).apply()
+    }
+
+    /** Интервал между строками списка задач: 0 — плотно (5 dp), 1 — средне (10 dp), 2 — просторно (20 dp), 3 — своё значение. */
+    var checkSpacingPreset by mutableStateOf(app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).getInt("check_space_preset", 1))
+        private set
+
+    /** Своё значение интервала в dp, от 1 до 20. */
+    var checkSpacingCustom by mutableStateOf(app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).getInt("check_space_custom", 10))
+        private set
+
+    /** Готовое значение интервала в dp: у пресетов своё число, у «своего» — выбранное в пределах 1..20. */
+    val checkSpacing: Int
+        get() = when (checkSpacingPreset) {
+            0 -> 5
+            1 -> 10
+            2 -> 20
+            else -> checkSpacingCustom.coerceIn(1, 20)
+        }
+
+    fun chooseCheckSpacing(preset: Int) {
+        checkSpacingPreset = preset.coerceIn(0, 3)
+        app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).edit().putInt("check_space_preset", checkSpacingPreset).apply()
+    }
+
+    fun chooseCheckSpacingCustom(value: Int) {
+        checkSpacingCustom = value.coerceIn(1, 20)
+        app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).edit().putInt("check_space_custom", checkSpacingCustom).apply()
+    }
+
     /** Стиль кнопок: 0 — объёмные, 1 — стеклянные. */
     var buttonStyle by mutableStateOf(app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).getInt("buttons", 0))
         private set
@@ -127,6 +163,28 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         buttonStyle = style
         app.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE).edit().putInt("buttons", style).apply()
     }
+
+    /** Стиль иконок папок и заметок: 0..6, как у кнопок. Своя настройка «Иконки». */
+    var iconStyle by mutableStateOf(uiPrefs().getInt("icon_style", 0))
+        private set
+
+    fun chooseIconStyle(style: Int) {
+        iconStyle = style.coerceIn(0, 6)
+        uiPrefs().edit().putInt("icon_style", iconStyle).apply()
+    }
+
+    /** Иконки папок и заметок повторяют стиль кнопок. */
+    var iconSyncedWithButtons by mutableStateOf(uiPrefs().getBoolean("icon_synced", true))
+        private set
+
+    fun chooseIconSync(enabled: Boolean) {
+        iconSyncedWithButtons = enabled
+        uiPrefs().edit().putBoolean("icon_synced", enabled).apply()
+    }
+
+    /** Стиль иконок, который действует сейчас: стиль кнопок или свой выбор. */
+    val effectiveIconStyle: Int
+        get() = if (iconSyncedWithButtons) buttonStyle else iconStyle
 
     /** Обычный тап по кнопке папки создаёт вложенную папку; долгое нажатие выполняет обратное действие. */
     var folderButtonCreatesNested by mutableStateOf(uiPrefs().getBoolean("folder_button_nested", true))

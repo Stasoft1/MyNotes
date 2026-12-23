@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +38,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -75,8 +77,6 @@ fun SettingsDialog(
     onBioOn: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    var showKit by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (showKit) GlassKitDialog(onDismiss = { showKit = false })
     val version = remember(ctx) {
         try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
     }
@@ -94,7 +94,7 @@ fun SettingsDialog(
     if (showQuick) QuickPresetsDialog(vm) { showQuick = false }
     Dialog(onDismissRequest = { goBack() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 val pageTitles = mapOf(
                     "look" to "Внешний вид", "advanced" to "Расширенные настройки", "icon" to "Значок приложения", "security" to "Безопасность", "data" to "Данные и копии", "lists" to "Подсказки значений",
                     "modules" to "Модули", "mods" to "Настройки модулей", "wallpaper" to "Обои", "budget" to "Бюджет", "health" to "Показатели", "util" to "Коммунальные услуги", "auto" to "Авто", "day" to "Папка дня", "giga" to "Голосовой ввод", "route" to "Маршрут", "help" to "Справка", "about" to "О программе",
@@ -105,7 +105,7 @@ fun SettingsDialog(
                     }
                     Text(pageTitles[page] ?: "Настройки", style = MaterialTheme.typography.titleLarge)
                 }
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 64.dp)) {
                     if (page in listOf("budget", "health", "util", "auto", "day", "giga", "route")) HelpLink(page!!, Modifier.padding(horizontal = 16.dp))
                     when (page) {
                         null -> {
@@ -146,6 +146,75 @@ fun SettingsDialog(
                             Text(label, modifier = Modifier.padding(start = 8.dp))
                         }
                     }
+                    SettingsTitle("Размер строк")
+                    listOf(0 to "Плотно (маленькие отступы)", 1 to "Средне", 2 to "Как раньше").forEach { (value, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { vm.chooseRowDensity(value) }.padding(horizontal = 16.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AppRadio(selected = vm.rowDensity == value, onClick = { vm.chooseRowDensity(value) })
+                            Text(label, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                    SettingsTitle("Список задач")
+                    Text(
+                        "Интервал между строками в заметке. Своя настройка, не зависит от «Размера строк».",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                    )
+                    listOf(0 to "Плотно (5 dp)", 1 to "Средне (10 dp)", 2 to "Просторно (20 dp)", 3 to "Пользовательский").forEach { (value, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { vm.chooseCheckSpacing(value) }.padding(horizontal = 16.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AppRadio(selected = vm.checkSpacingPreset == value, onClick = { vm.chooseCheckSpacing(value) })
+                            Text(label, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                    if (vm.checkSpacingPreset == 3) {
+                        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
+                            Text("Интервал: ${vm.checkSpacingCustom} dp (от 1 до 20)", style = MaterialTheme.typography.bodyMedium)
+                            Slider(
+                                value = vm.checkSpacingCustom.toFloat(),
+                                onValueChange = { vm.chooseCheckSpacingCustom(it.toInt()) },
+                                valueRange = 1f..20f,
+                            )
+                        }
+                    }
+                    SettingsTitle("Иконки папок и заметок")
+                    Text(
+                        "Иконки взяты из готового набора: папки, папка открытая, заметка с текстом, с фото и со списком.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().clickable { vm.chooseIconSync(!vm.iconSyncedWithButtons) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Как у кнопок", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Иконки повторяют стиль кнопок",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        AppSwitch(checked = vm.iconSyncedWithButtons, onCheckedChange = vm::chooseIconSync)
+                    }
+                    if (!vm.iconSyncedWithButtons) {
+                        BUTTON_SKINS.forEachIndexed { style, label ->
+                            Column(Modifier.fillMaxWidth().clickable { vm.chooseIconStyle(style) }.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    AppRadio(selected = vm.iconStyle == style, onClick = { vm.chooseIconStyle(style) })
+                                    Text(label, modifier = Modifier.padding(start = 8.dp))
+                                }
+                                IconSkinPreview(style, Modifier.padding(start = 4.dp, top = 2.dp, bottom = 4.dp))
+                            }
+                        }
+                    }
+
                     SettingsTitle("Кнопки")
                     BUTTON_SKINS.forEachIndexed { style, label ->
                         Column(Modifier.fillMaxWidth().clickable { vm.chooseButtonStyle(style) }.padding(horizontal = 16.dp, vertical = 4.dp)) {
@@ -156,13 +225,6 @@ fun SettingsDialog(
                             SkinPreview(style, Modifier.padding(start = 4.dp, top = 2.dp, bottom = 4.dp))
                         }
                     }
-                    AppButton(
-                        text = "Посмотреть стеклянный набор",
-                        onClick = { showKit = true },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        icon = Icons.Filled.Apps,
-                        tone = 1,
-                    )
                         }
                         "advanced" -> {
                     SettingsTitle("Анимация")

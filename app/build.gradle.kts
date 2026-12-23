@@ -13,8 +13,8 @@ android {
         applicationId = "ru.stasoft.mynotes"
         minSdk = 31
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.4.6"
+        versionCode = 13
+        versionName = "1.0"
         // minSdk 31: все такие телефоны 64-разрядные, лишние библиотеки для других процессоров только раздувают файл.
         ndk { abiFilters += "arm64-v8a" }
     }

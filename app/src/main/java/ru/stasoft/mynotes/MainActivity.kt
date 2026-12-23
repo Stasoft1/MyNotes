@@ -39,6 +39,9 @@ class MainActivity : FragmentActivity() {
                 androidx.compose.runtime.CompositionLocalProvider(
                     ru.stasoft.mynotes.ui.LocalButtonStyle provides vm.buttonStyle,
                     ru.stasoft.mynotes.ui.LocalAnimations provides vm.animationsEnabled,
+                    ru.stasoft.mynotes.ui.LocalRowDensity provides vm.rowDensity,
+                    ru.stasoft.mynotes.ui.LocalCheckSpacing provides vm.checkSpacing,
+                    ru.stasoft.mynotes.ui.LocalIconStyle provides vm.effectiveIconStyle,
                 ) {
                     if (vm.animationsEnabled) {
                         AppRoot(vm)

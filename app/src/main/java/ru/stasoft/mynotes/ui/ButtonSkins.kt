@@ -51,19 +51,19 @@ private fun skinDark(): Boolean = MaterialTheme.colorScheme.surface.luminance() 
 private fun c(v: Long) = Color(v)
 
 // Пять тонов: сирень, мята, персик, роза, небо. Акцент (оранжевый) — персиковый.
-private val FLAT_L = listOf(c(0xFFD8D2FA), c(0xFFC9EBD8), c(0xFFFAD9BC), c(0xFFF6C9DE), c(0xFFC9DFF7))
-private val FLAT_D = listOf(c(0xFF433F6E), c(0xFF2F5A47), c(0xFF6B4B33), c(0xFF6A3B53), c(0xFF31536F))
-private val INK_L = listOf(c(0xFF5B4FD6), c(0xFF1F9D63), c(0xFFE0792B), c(0xFFD2478A), c(0xFF2D7FD6))
-private val INK_D = listOf(c(0xFFB9B0FF), c(0xFF80E4B2), c(0xFFFFB27A), c(0xFFFF9EC8), c(0xFF8EC4FF))
-private val GRAD_L = listOf(
+internal val FLAT_L = listOf(c(0xFFD8D2FA), c(0xFFC9EBD8), c(0xFFFAD9BC), c(0xFFF6C9DE), c(0xFFC9DFF7))
+internal val FLAT_D = listOf(c(0xFF433F6E), c(0xFF2F5A47), c(0xFF6B4B33), c(0xFF6A3B53), c(0xFF31536F))
+internal val INK_L = listOf(c(0xFF5B4FD6), c(0xFF1F9D63), c(0xFFE0792B), c(0xFFD2478A), c(0xFF2D7FD6))
+internal val INK_D = listOf(c(0xFFB9B0FF), c(0xFF80E4B2), c(0xFFFFB27A), c(0xFFFF9EC8), c(0xFF8EC4FF))
+internal val GRAD_L = listOf(
     c(0xFF8A78FF) to c(0xFF4E3FD0), c(0xFF3CCB8B) to c(0xFF12935A), c(0xFFFFA24D) to c(0xFFE8651A),
     c(0xFFFF6FAE) to c(0xFFD13C86), c(0xFF4FA8FF) to c(0xFF2166D8),
 )
-private val GRAD_D = listOf(
+internal val GRAD_D = listOf(
     c(0xFF5A4BC9) to c(0xFF372C94), c(0xFF22835B) to c(0xFF175A3D), c(0xFFC9702A) to c(0xFF8F4512),
     c(0xFFB8457F) to c(0xFF7C2656), c(0xFF2F78C4) to c(0xFF1B4C8C),
 )
-private val NEON = listOf(c(0xFFB69CFF), c(0xFF4DFFB0), c(0xFFFFA54D), c(0xFFFF5CAA), c(0xFF4DC8FF))
+internal val NEON = listOf(c(0xFFB69CFF), c(0xFF4DFFB0), c(0xFFFFA54D), c(0xFFFF5CAA), c(0xFF4DC8FF))
 
 /** Основа мягкого стиля: фон панели и кнопок одного цвета, объём даёт пара теней. */
 fun neuBase(dark: Boolean): Color = if (dark) c(0xFF262B38) else c(0xFFE9EDF4)

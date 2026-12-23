@@ -1,6 +1,9 @@
 package ru.stasoft.mynotes.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +50,8 @@ class CheckItem(val id: Long, text: String, checked: Boolean) {
     var checked by mutableStateOf(checked)
     var red by mutableStateOf(false)
     var fieldValue by mutableStateOf(TextFieldValue(text))
+    /** Новый пункт: у пустого пункта показываем флажок, чтобы в него можно было печатать. */
+    var draft by mutableStateOf(false)
 }
 
 class ChecklistState(body: String) {
@@ -72,6 +77,7 @@ class ChecklistState(body: String) {
 
     fun addAfter(index: Int, text: String = ""): CheckItem {
         val item = CheckItem(nextId++, text, false)
+        item.draft = true
         items.add((index + 1).coerceIn(0, items.size), item)
         focusId = item.id
         return item
@@ -133,6 +139,7 @@ internal fun checklistRemovalRange(items: List<CheckItem>, index: Int): Pair<Int
 internal fun checklistRemovalRangesForChecked(items: List<CheckItem>): List<Pair<Int, Int>> =
     items.indices.filter { items[it].checked }.map { checklistRemovalRange(items, it) }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChecklistBody(
     state: ChecklistState,
@@ -146,6 +153,10 @@ fun ChecklistBody(
     modifier: Modifier = Modifier,
 ) {
     val items = state.items
+    // Интервал между строками задач — своя настройка, не зависит от «Размера строк».
+    val checkSpace = LocalCheckSpacing.current.dp
+    val checkPad = checkSpace / 2f
+    val checkMin = 28.dp + checkSpace
     LazyColumn(modifier) {
         items(items, key = { it.id }) { item ->
             val index = items.indexOf(item)
@@ -163,12 +174,29 @@ fun ChecklistBody(
                     try { focus.requestFocus() } catch (_: Exception) { }
                 }
             }
-            // В режиме просмотра касание по строке переключает красный цвет пункта.
-            val toggleRed = {
-                val start = checklistRedPrefixStart(items, index)
-                item.red = !item.red
-                onPrefixEdit(start, if (item.red) RED.length else -RED.length)
+            // Долгое нажатие переключает красный цвет: включить и снова выключить.
+            val setRed = { value: Boolean ->
+                if (item.red != value) {
+                    val start = checklistRedPrefixStart(items, index)
+                    item.red = value
+                    onPrefixEdit(start, if (value) RED.length else -RED.length)
+                }
             }
+            // Пустая строка из импорта остаётся пустой строкой без флажка. Тап по ней — начать ввод.
+            if (item.text.isEmpty() && !item.draft) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = checkMin)
+                        .padding(horizontal = 8.dp)
+                        .then(
+                            if (!readOnly && !preview) Modifier.clickable {
+                                item.draft = true
+                                state.focusId = item.id
+                            } else Modifier,
+                        ),
+                )
+            } else {
             val itemTextStyle = MaterialTheme.typography.bodyLarge.copy(
                 color = (if (item.red) Color(0xFFE53935) else MaterialTheme.colorScheme.onSurface)
                     .copy(alpha = if (item.checked) 0.4f else 1f),
@@ -176,8 +204,13 @@ fun ChecklistBody(
                 textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None,
             )
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 1.dp)
-                    .then(if (preview && !readOnly) Modifier.clickable { toggleRed() } else Modifier),
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = checkPad)
+                    .then(
+                        if (preview && !readOnly) Modifier.combinedClickable(
+                            onClick = { },
+                            onLongClick = { setRed(!item.red) },
+                        ) else Modifier,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AppCheckbox(
@@ -195,8 +228,8 @@ fun ChecklistBody(
                         text = SpanTransformation(itemSpans).filter(AnnotatedString(item.text)).text,
                         style = itemTextStyle,
                         modifier = Modifier.weight(1f)
-                            .heightIn(min = 36.dp)
-                            .padding(vertical = 2.dp),
+                            .heightIn(min = checkMin)
+                            .padding(vertical = checkPad),
                     )
                 } else BasicTextField(
                     value = item.fieldValue,
@@ -215,6 +248,7 @@ fun ChecklistBody(
                             val removed = old.length - prefix - suffix
                             val inserted = fresh.length - prefix - suffix
                             item.text = fresh
+                            if (fresh.isEmpty()) item.draft = true
                             item.fieldValue = value
                             onTextEdit(
                                 itemStart + prefix,
@@ -229,8 +263,8 @@ fun ChecklistBody(
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     visualTransformation = SpanTransformation(itemSpans),
                     modifier = Modifier.weight(1f)
-                        .heightIn(min = 36.dp)
-                        .padding(vertical = 2.dp)
+                        .heightIn(min = checkMin)
+                        .padding(vertical = checkPad)
                         .focusRequester(focus)
                         .onFocusChanged { if (it.isFocused) onSelectionChange(TextRange(itemStart)) },
                     decorationBox = { innerTextField -> innerTextField() },
@@ -244,6 +278,7 @@ fun ChecklistBody(
                         Icon(Icons.Filled.Close, "Удалить пункт")
                     }
                 }
+            }
             }
         }
         if (!readOnly && !preview) {

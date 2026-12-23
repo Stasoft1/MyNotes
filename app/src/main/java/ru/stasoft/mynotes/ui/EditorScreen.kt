@@ -641,7 +641,7 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceContainer),
             ) {
-                if (!titleFocused && !note.readOnly && !preview) {
+                if (!titleFocused && !note.readOnly && !preview && !(note.checklist && checklistPreview)) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                         FmtButton(Icons.Filled.FormatBold, "Жирный", isActive(SpanKind.BOLD)) { toggleStyle(SpanKind.BOLD) }
                         FmtButton(Icons.Filled.FormatItalic, "Курсив", isActive(SpanKind.ITALIC)) { toggleStyle(SpanKind.ITALIC) }
@@ -680,6 +680,7 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                         if (checklistPreview) Icons.Filled.Edit else Icons.Filled.Visibility,
                         if (checklistPreview) "Режим редактирования" else "Режим просмотра",
                     ) { checklistPreview = !checklistPreview }
+                    if (!checklistPreview) {
                     ToolButton(Icons.Filled.TableChart, "Таблица") {
                         if (note.readOnly) return@ToolButton
                         val hit = if (titleFocused) null else ru.stasoft.mynotes.data.tableAt(bodyField.text, bodyField.selection.start)
@@ -717,6 +718,7 @@ fun EditorScreen(vm: AppViewModel, note: NoteEntity) {
                     if (!titleFocused) {
                         TextButton(onClick = { setCurrent(current().deleteLine()) }) { Text("Удалить строку") }
                         TextButton(onClick = { setCurrent(current().duplicateLine()) }) { Text("Дублировать строку") }
+                    }
                     }
                 }
             }

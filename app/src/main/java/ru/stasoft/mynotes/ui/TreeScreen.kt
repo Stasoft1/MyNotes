@@ -58,6 +58,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreateNewFolder
@@ -230,6 +232,7 @@ fun TreeScreen(vm: AppViewModel) {
     val folderId by vm.folderId.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var menuOpen by remember { mutableStateOf(false) }
+    var menuOptions by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
 
     // Используем системную навигацию Android: внутри папок возвращаемся на уровень выше,
@@ -372,127 +375,150 @@ fun TreeScreen(vm: AppViewModel) {
                 }
                 Box {
                     StripButton(Icons.Filled.MoreVert, "Меню") { menuOpen = true }
-                    AppDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        AppMenuItem(
-                            text = { Text("Сортировка") },
-                            onClick = {
-                                menuOpen = false
-                                showSort = true
-                            },
-                        )
-                        AppMenuItem(
-                            text = { Text("Анализ данных…") },
-                            onClick = {
-                                menuOpen = false
-                                showAnalysis = true
-                            },
-                        )
-                        AppMenuItem(
-                            text = { Text("Отчёт по папке…") },
-                            onClick = {
-                                menuOpen = false
-                                showReport = true
-                            },
-                        )
-                        AppMenuItem(
-                            text = { Text(if (vm.selectedId != null) "Экспорт выбранного в PDF" else "Экспорт папки в PDF") },
-                            onClick = {
-                                menuOpen = false
-                                vm.exportPdf(vm.selectedId)
-                            },
-                        )
-                        if (ru.stasoft.mynotes.modules.Modules.on("auto") && serviceStatus.isNotEmpty()) AppMenuItem(
-                            text = { Text("Состояние ТО…") },
-                            onClick = {
-                                menuOpen = false
-                                showService = true
-                            },
-                        )
-                        if (ru.stasoft.mynotes.modules.Modules.on("auto")) AppMenuItem(
-                            text = { Text("Статистика заправок…") },
-                            onClick = {
-                                menuOpen = false
-                                showFuel = true
-                            },
-                        )
-                        if (ru.stasoft.mynotes.modules.Modules.on("auto")) AppMenuItem(
-                            text = { Text("Расходы на авто…") },
-                            onClick = {
-                                menuOpen = false
-                                showCarCost = true
-                            },
-                        )
-                        if (ru.stasoft.mynotes.modules.Modules.on("util")) AppMenuItem(
-                            text = { Text("Коммунальные услуги…") },
-                            onClick = {
-                                menuOpen = false
-                                showUtil = true
-                            },
-                        )
-                        AppMenuItem(
-                            text = { Text("Выбрать несколько") },
-                            onClick = {
-                                menuOpen = false
-                                vm.startMulti(vm.selectedId)
-                            },
-                        )
-                        if (vm.dateKindsOn().isNotEmpty()) AppMenuItem(
-                            text = { Text("Сроки и даты…") },
-                            onClick = {
-                                menuOpen = false
-                                showDates = true
-                            },
-                        )
-                        if (ru.stasoft.mynotes.modules.Modules.on("health")) AppMenuItem(
-                            text = { Text("Показатели…") },
-                            onClick = {
-                                menuOpen = false
-                                showHealth = true
-                            },
-                        )
-                        if (ru.stasoft.mynotes.modules.Modules.on("habits")) AppMenuItem(
-                            text = { Text("Привычки…") },
-                            onClick = {
-                                menuOpen = false
-                                showHabits = true
-                            },
-                        )
-                        if (ru.stasoft.mynotes.modules.Modules.on("budget")) AppMenuItem(
-                            text = { Text("Бюджет…") },
-                            onClick = {
-                                menuOpen = false
-                                showBudget = true
-                            },
-                        )
-                        AppMenuItem(
-                            text = { Text("Таблица по папке…") },
-                            onClick = {
-                                menuOpen = false
-                                showTable = true
-                            },
-                        )
-                        AppMenuItem(
-                            text = { Text("Настройки") },
-                            leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                            onClick = {
-                                menuOpen = false
-                                showSettings = true
-                            },
-                        )
-                        if (!vm.noPassword) AppMenuItem(
-                            text = { Text("Заблокировать") },
-                            onClick = {
-                                menuOpen = false
-                                vm.lock()
-                            },
-                        )
-                        AppMenuItem(
-                            text = { Text("Выход") },
-                            onClick = {
-                                menuOpen = false
-                                showExitDialog = true
-                            },
-                        )
+                    AppDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false; menuOptions = false }) {
+                        if (!menuOptions) {
+                            AppMenuItem(
+                                text = { Text("Сортировка") },
+                                onClick = {
+                                    menuOpen = false
+                                    showSort = true
+                                },
+                            )
+                            AppMenuItem(
+                                text = { Text(if (vm.selectedId != null) "Экспорт выбранного в PDF" else "Экспорт папки в PDF") },
+                                onClick = {
+                                    menuOpen = false
+                                    vm.exportPdf(vm.selectedId)
+                                },
+                            )
+                            AppMenuItem(
+                                text = { Text("Опции") },
+                                trailingIcon = { Text("›") },
+                                onClick = { menuOptions = true },
+                            )
+                            AppMenuItem(
+                                text = { Text("Выбрать несколько") },
+                                onClick = {
+                                    menuOpen = false
+                                    vm.startMulti(vm.selectedId)
+                                },
+                            )
+                            AppMenuItem(
+                                text = { Text("Настройки") },
+                                leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                                onClick = {
+                                    menuOpen = false
+                                    showSettings = true
+                                },
+                            )
+                            if (!vm.noPassword) AppMenuItem(
+                                text = { Text("Заблокировать") },
+                                onClick = {
+                                    menuOpen = false
+                                    vm.lock()
+                                },
+                            )
+                            AppMenuItem(
+                                text = { Text("Выход") },
+                                onClick = {
+                                    menuOpen = false
+                                    showExitDialog = true
+                                },
+                            )
+                        } else {
+                            AppMenuItem(
+                                text = { Text("‹ Назад") },
+                                onClick = { menuOptions = false },
+                            )
+                            AppMenuItem(
+                                text = { Text("Анализ данных…") },
+                                onClick = {
+                                    menuOpen = false
+                                    menuOptions = false
+                                    showAnalysis = true
+                                },
+                            )
+                            AppMenuItem(
+                                text = { Text("Отчёт по папке…") },
+                                onClick = {
+                                    menuOpen = false
+                                    menuOptions = false
+                                    showReport = true
+                                },
+                            )
+                            AppMenuItem(
+                                text = { Text("Таблица по папке…") },
+                                onClick = {
+                                    menuOpen = false
+                                    menuOptions = false
+                                    showTable = true
+                                },
+                            )
+                            if (ru.stasoft.mynotes.modules.Modules.on("auto") && serviceStatus.isNotEmpty()) AppMenuItem(
+                                text = { Text("Состояние ТО…") },
+                                onClick = {
+                                    menuOpen = false
+                                    menuOptions = false
+                                    showService = true
+                                },
+                            )
+                            if (ru.stasoft.mynotes.modules.Modules.on("auto")) AppMenuItem(
+                                text = { Text("Статистика заправок…") },
+                                onClick = {
+                                    menuOpen = false
+                                    menuOptions = false
+                                    showFuel = true
+                                },
+                            )
+                            if (ru.stasoft.mynotes.modules.Modules.on("auto")) AppMenuItem(
+                                text = { Text("Расходы на авто…") },
+                                onClick = {
+                                    menuOpen = false
+                                    menuOptions = false
+                                    showCarCost = true
+                                },
+                            )
+                            if (ru.stasoft.mynotes.modules.Modules.on("util")) AppMenuItem(
+                                text = { Text("Коммунальные услуги…") },
+                                onClick = {
+                                    menuOpen = false
+                                    menuOptions = false
+                                    showUtil = true
+                                },
+                            )
+                            if (vm.dateKindsOn().isNotEmpty()) AppMenuItem(
+                                text = { Text("Сроки и даты…") },
+                                onClick = {
+                                    menuOpen = false
+                                    menuOptions = false
+                                    showDates = true
+                                },
+                            )
+                            if (ru.stasoft.mynotes.modules.Modules.on("health")) AppMenuItem(
+                                text = { Text("Показатели…") },
+                                onClick = {
+                                    menuOpen = false
+                                    menuOptions = false
+                                    showHealth = true
+                                },
+                            )
+                            if (ru.stasoft.mynotes.modules.Modules.on("habits")) AppMenuItem(
+                                text = { Text("Привычки…") },
+                                onClick = {
+                                    menuOpen = false
+                                    menuOptions = false
+                                    showHabits = true
+                                },
+                            )
+                            if (ru.stasoft.mynotes.modules.Modules.on("budget")) AppMenuItem(
+                                text = { Text("Бюджет…") },
+                                onClick = {
+                                    menuOpen = false
+                                    menuOptions = false
+                                    showBudget = true
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -589,10 +615,10 @@ fun TreeScreen(vm: AppViewModel) {
                         .fillMaxWidth()
                         .background(if (vm.selectedId == null) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
                         .combinedClickable(onClick = { vm.goUp() }, onDoubleClick = { vm.editNote(cur) })
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = rowHPad(), vertical = rowVPad()),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("📂", style = MaterialTheme.typography.titleLarge)
+                    NoteGlyph(NoteKind.FOLDER_OPEN, size = 46.dp)
                     Column(Modifier.padding(start = 12.dp)) {
                         Text(
                             resolveTitle(cur.displayTitle(), numbers[cur.id]).ifBlank { "Без названия" },
@@ -888,6 +914,8 @@ private fun NoteRow(
     hl: String = "",
 ) {
     val status = reminderStatus(note)
+    val hPad = rowHPad()
+    val vPad = rowVPad()
     val textColor = note.textColorArgb?.let { Color(it) }
     val wp = LocalWallpaper.current
     Row(
@@ -903,15 +931,28 @@ private fun NoteRow(
             )
             .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick, onLongClick = onLongClick)
             .then(dragModifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = hPad, vertical = vPad),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (todo?.box == true) {
             AppCheckbox(checked = todo.checked, onCheckedChange = if (todo.auto) null else { _ -> onToggleDone() }, enabled = !todo.auto)
         }
         // Слева всегда папка или заметка, чтобы их было видно сразу; своя иконка — справа, как в MyTreeNotes.
-        Text(if (note.locked) "🔒" else if (note.isFolder) "📁" else "📄", style = MaterialTheme.typography.titleLarge)
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        if (note.locked) {
+            Text("🔒", style = MaterialTheme.typography.titleLarge)
+        } else {
+            // Стиль — из настройки «Иконки», цвет — свой у записи, иначе тон из настройки.
+            NoteGlyph(
+                kind = when {
+                    note.isFolder -> if (selected) NoteKind.FOLDER_OPEN else NoteKind.FOLDER
+                    photos > 0 -> NoteKind.PHOTO
+                    todo != null || note.body.contains("- [") -> NoteKind.LIST
+                    else -> NoteKind.TEXT
+                },
+                size = 46.dp,
+            )
+        }
+        Column(Modifier.weight(1f).padding(start = if (hPad < 16.dp) 8.dp else 12.dp)) {
             Text(
                 highlight(resolveTitle(note.displayTitle(), number).ifBlank { "Без названия" }, hl),
                 style = MaterialTheme.typography.titleMedium,
@@ -1202,42 +1243,68 @@ private fun ReadingCheckDialog(vm: AppViewModel, onDismiss: () -> Unit) {
 
 @Composable
 private fun TodayCard(t: AppViewModel.TodayInfo, onOpen: () -> Unit) {
+    // Свёрнуто: только сумма и пробег (первые два показателя). Остальное — по кнопке.
+    var open by remember(t.folder.id) { mutableStateOf(false) }
+    val hiddenCount = t.values.size - 2
+    val hasMore = hiddenCount > 0 || (t.parentTitle != null && t.parentValues.isNotEmpty()) || t.others.isNotEmpty()
     Column(
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primaryContainer)
             .clickable(onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
     ) {
-        Text(
-            "Сегодня · " + resolveTitle(t.folder.title, t.values),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            if (t.values.isEmpty()) "Пока пусто" else formatValuesMoney(t.values),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-        if (t.parentTitle != null && t.parentValues.isNotEmpty()) {
-            Text(
-                "${t.parentTitle}: " + formatValuesMoney(t.parentValues),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Сегодня · " + resolveTitle(t.folder.title, t.values),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (t.values.isEmpty()) "Пока пусто"
+                    else formatValuesMoney(if (open) t.values else t.values.take(2)),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                if (!open && hasMore) {
+                    Text(
+                        if (hiddenCount > 0) "ещё $hiddenCount" else "подробнее",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                        maxLines = 1,
+                    )
+                }
+            }
+            if (hasMore) IconButton(onClick = { open = !open }) {
+                Icon(
+                    if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = if (open) "Свернуть" else "Развернуть",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
         }
-        t.others.forEach { (name, vals) ->
-            Text(
-                "$name: " + formatValuesMoney(vals),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (open) {
+            if (t.parentTitle != null && t.parentValues.isNotEmpty()) {
+                Text(
+                    "${t.parentTitle}: " + formatValuesMoney(t.parentValues),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            t.others.forEach { (name, vals) ->
+                Text(
+                    "$name: " + formatValuesMoney(vals),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
